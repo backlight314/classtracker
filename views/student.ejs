@@ -1,0 +1,39 @@
+<%- include('partials/header') %>
+<h1>My code reviews</h1>
+<% if (!rounds.length) { %>
+  <div class="card"><p>You haven't been selected for any code review yet. You'll get an email when you are.</p></div>
+<% } %>
+<% for (const r of rounds) { %>
+<section class="card">
+  <h2><%= r.name %></h2>
+  <% if (r.description) { %><p><%= r.description %></p><% } %>
+  <% if (!r.booking_id) { %>
+    <% if (r.booking_deadline > now) { %>
+      <p><span class="tag warn">Not booked</span> Book before <strong><%= fmt(r.booking_deadline) %></strong>.</p>
+      <a class="button" href="/student/rounds/<%= r.id %>">Choose a time</a>
+    <% } else { %>
+      <p><span class="tag bad">Missed</span> Booking closed <%= fmt(r.booking_deadline) %>. Contact your TA.</p>
+    <% } %>
+  <% } else if (r.status === 'completed') { %>
+    <p><span class="tag done">Completed</span> with <%= r.ta_name %> on <%= fmt(r.start_at) %></p>
+    <p><strong>Score: <%= r.score %></strong></p>
+    <% if (r.feedback) { %><pre class="feedback"><%= r.feedback %></pre><% } %>
+  <% } else if (r.status === 'no_show') { %>
+    <p><span class="tag bad">No-show</span> for <%= fmt(r.start_at) %> with <%= r.ta_name %>. Contact your TA.</p>
+  <% } else { %>
+    <p><span class="tag pending">Booked</span> <strong><%= fmt(r.start_at) %>–<%= fmtTime(r.end_at) %></strong> with <%= r.ta_name %><%= r.location ? ' · ' + r.location : '' %></p>
+    <% if (now < r.cancel_until) { %>
+      <div class="row">
+        <a class="button secondary" href="/student/rounds/<%= r.id %>">Reschedule</a>
+        <form method="post" action="/student/bookings/<%= r.booking_id %>/cancel" class="inline" onsubmit="return confirm('Cancel this booking? You will still need to book another slot.')">
+          <%- csrfField() %><button class="secondary danger">Cancel</button>
+        </form>
+      </div>
+      <p class="muted small">You can cancel or reschedule until <%= fmt(r.cancel_until) %>.</p>
+    <% } else { %>
+      <p class="muted small">It's within <%= r.cancel_cutoff_hours %>h of your review, so changes must go through your TA.</p>
+    <% } %>
+  <% } %>
+</section>
+<% } %>
+<%- include('partials/footer') %>

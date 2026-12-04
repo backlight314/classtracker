@@ -1,0 +1,36 @@
+<%- include('partials/header') %>
+<h1>Code review rounds</h1>
+<div class="grid2">
+<section class="card">
+  <h2>Rounds</h2>
+  <% if (!rounds.length) { %><p class="muted">No rounds yet. Create one →</p><% } else { %>
+  <table>
+    <tr><th>Round</th><th>Booking closes</th><th>Booked</th><th>Done</th><th>Slots</th></tr>
+    <% for (const r of rounds) { %>
+    <tr>
+      <td><a href="/admin/rounds/<%= r.id %>"><%= r.name %></a></td>
+      <td><%= fmt(r.booking_deadline) %><% if (r.booking_deadline < now) { %> <span class="tag">closed</span><% } %></td>
+      <td><%= r.booked %>/<%= r.selected %></td>
+      <td><%= r.completed %></td>
+      <td><%= r.slots %></td>
+    </tr>
+    <% } %>
+  </table>
+  <% } %>
+</section>
+<section class="card">
+  <h2>New round</h2>
+  <form method="post" action="/admin/rounds" class="stack">
+    <%- csrfField() %>
+    <label>Name <input name="name" placeholder="Code Review 3 – Linked lists" required></label>
+    <label>Instructions for students <textarea name="description" rows="2" placeholder="Bring your laptop with the repo open…"></textarea></label>
+    <label>Booking deadline <input type="datetime-local" name="booking_deadline" value="<%= defaultDeadline %>" required></label>
+    <div class="row">
+      <label>Slot length (min) <input type="number" name="slot_minutes" value="20" min="5" max="240" required></label>
+      <label>Cancel cutoff (hours before) <input type="number" name="cancel_cutoff_hours" value="24" min="0" required></label>
+    </div>
+    <button>Create round</button>
+  </form>
+</section>
+</div>
+<%- include('partials/footer') %>

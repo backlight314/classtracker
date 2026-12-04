@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= typeof title !== 'undefined' ? title + ' · ' : '' %>ClassTracker</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">ClassTracker</a>
+  <% if (user) { %>
+  <nav>
+    <% if (user.role === 'admin') { %>
+      <a href="/admin" class="<%= path === '/admin' || path.startsWith('/admin/rounds') ? 'on' : '' %>">Rounds</a>
+      <a href="/ta" class="<%= path.startsWith('/ta') ? 'on' : '' %>">My reviews</a>
+      <a href="/admin/users" class="<%= path.startsWith('/admin/users') ? 'on' : '' %>">Roster</a>
+      <a href="/admin/gradebook" class="<%= path.startsWith('/admin/gradebook') ? 'on' : '' %>">Gradebook</a>
+      <a href="/admin/emails" class="<%= path.startsWith('/admin/emails') ? 'on' : '' %>">Emails</a>
+    <% } else if (user.role === 'ta') { %>
+      <a href="/ta" class="on">My reviews</a>
+    <% } else { %>
+      <a href="/student" class="on">My code reviews</a>
+    <% } %>
+    <span class="who"><%= user.name %> · <%= user.role %></span>
+    <form method="post" action="/logout" class="inline"><%- csrfField() %><button class="link">Log out</button></form>
+  </nav>
+  <% } %>
+</header>
+<main>
+<% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.msg %></div><% } %>

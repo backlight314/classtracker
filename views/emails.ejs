@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<h1>Email log</h1>
+<% if (!smtp) { %><div class="flash error">SMTP isn't configured, so emails are only logged here, not sent. Set SMTP_* in <code>.env</code> (see README).</div><% } %>
+<% if (!emails.length) { %><p class="muted">No emails yet.</p><% } %>
+<% for (const e of emails) { %>
+<details class="card">
+  <summary><span class="tag <%= e.status === 'sent' ? 'done' : e.status === 'failed' ? 'bad' : '' %>"><%= e.status %></span> <%= fmt(e.created_at) %> · <strong><%= e.to_addr %></strong> · <%= e.subject %></summary>
+  <% if (e.error) { %><p class="flash error small"><%= e.error %></p><% } %>
+  <pre><%= e.body %></pre>
+</details>
+<% } %>
+<%- include('partials/footer') %>

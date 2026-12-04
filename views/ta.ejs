@@ -1,0 +1,68 @@
+<%- include('partials/header') %>
+<h1>My reviews</h1>
+<% if (!rounds.length) { %><p class="muted">No code review rounds yet. The professor creates them.</p><% } else { %>
+<nav class="tabs">
+  <% for (const r of rounds) { %><a href="/ta?round=<%= r.id %>" class="<%= r.id === selectedRound ? 'on' : '' %>"><%= r.name %></a><% } %>
+</nav>
+<% const r = rounds.find(x => x.id === selectedRound) || rounds[0]; %>
+<p class="muted">Booking closes <%= fmt(r.booking_deadline) %> · <%= r.slot_minutes %>-min slots</p>
+<div class="grid2">
+<section class="card">
+  <h2>My slots</h2>
+  <% if (!r.slots.length) { %><p class="muted">No slots yet. Add your availability →</p><% } %>
+  <% let day = null; for (const s of r.slots) { const d = fmtDay(s.start_at); if (d !== day) { day = d; %><h3><%= d %></h3><% } %>
+  <div class="slot <%= s.booking_id ? 'taken' : '' %>">
+    <div class="slot-head">
+      <strong><%= fmtTime(s.start_at) %>–<%= fmtTime(s.end_at) %></strong>
+      <% if (s.location) { %><span class="muted small"><%= s.location %></span><% } %>
+      <% if (!s.booking_id) { %>
+        <span class="muted">open</span>
+        <form method="post" action="/ta/slots/<%= s.id %>/delete" class="inline right"><%- csrfField() %><button class="link danger">Remove</button></form>
+      <% } else { %>
+        <span><%= s.student_name %> <span class="muted small"><%= s.student_email %></span></span>
+        <% if (s.status === 'completed') { %><span class="tag done">Score <%= s.score %></span><% } else if (s.status === 'no_show') { %><span class="tag bad">No-show</span><% } else { %><span class="tag pending">Booked</span><% } %>
+      <% } %>
+    </div>
+    <% if (s.booking_id) { %>
+    <details <%= s.status === 'booked' && s.start_at < now ? 'open' : '' %>>
+      <summary class="small">Score / feedback</summary>
+      <form method="post" action="/ta/bookings/<%= s.booking_id %>/grade" class="stack">
+        <%- csrfField() %>
+        <label>Score <input type="number" step="any" name="score" value="<%= s.score ?? '' %>" required style="width:7em"></label>
+        <label>Feedback <textarea name="feedback" rows="3"><%= s.feedback || '' %></textarea></label>
+        <label class="check"><input type="checkbox" name="email_student" checked> Email score and feedback to the student</label>
+        <div class="row">
+          <button>Save</button>
+        </div>
+      </form>
+      <div class="row">
+        <% if (s.status !== 'no_show') { %>
+        <form method="post" action="/ta/bookings/<%= s.booking_id %>/noshow" class="inline" onsubmit="return confirm('Mark as no-show? The student will be emailed.')"><%- csrfField() %><button class="link danger">Mark no-show</button></form>
+        <% } %>
+        <% if (s.status === 'booked') { %>
+        <form method="post" action="/ta/bookings/<%= s.booking_id %>/cancel" class="inline" onsubmit="return confirm('Cancel this booking? The student will be emailed to rebook.')"><%- csrfField() %><button class="link danger">Cancel booking</button></form>
+        <% } %>
+      </div>
+    </details>
+    <% } %>
+  </div>
+  <% } %>
+</section>
+<section class="card">
+  <h2>Add availability</h2>
+  <p class="muted small">Enter a block of time and it's split into <%= r.slot_minutes %>-minute slots. Overlaps with your existing slots are skipped.</p>
+  <form method="post" action="/ta/availability" class="stack">
+    <%- csrfField() %>
+    <input type="hidden" name="round_id" value="<%= r.id %>">
+    <label>Date <input type="date" name="date" required></label>
+    <div class="row">
+      <label>From <input type="time" name="start" required></label>
+      <label>To <input type="time" name="end" required></label>
+    </div>
+    <label>Location / meeting link <input name="location" placeholder="Room 204 or https://zoom.us/j/…"></label>
+    <button>Add slots</button>
+  </form>
+</section>
+</div>
+<% } %>
+<%- include('partials/footer') %>

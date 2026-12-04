@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<div class="card narrow">
+  <h1>Reset password</h1>
+  <p class="muted">We'll email a link to set a new password.</p>
+  <form method="post" action="/forgot" class="stack">
+    <%- csrfField() %>
+    <label>Email <input name="email" type="email" required></label>
+    <button>Send link</button>
+  </form>
+</div>
+<%- include('partials/footer') %>

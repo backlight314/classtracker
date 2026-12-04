@@ -1,0 +1,21 @@
+<%- include('partials/header') %>
+<p><a href="/student">← My code reviews</a></p>
+<h1><%= round.name %></h1>
+<% if (round.description) { %><p><%= round.description %></p><% } %>
+<% if (!open) { %>
+  <div class="card"><p>Booking closed <%= fmt(round.booking_deadline) %>.</p></div>
+<% } else { %>
+  <p class="muted">Book before <strong><%= fmt(round.booking_deadline) %></strong>. You can cancel or reschedule up to <%= round.cancel_cutoff_hours %>h before your slot.</p>
+  <% if (mine) { %><div class="flash ok">You're booked for <%= fmt(mine.start_at) %>. Picking another time below moves your booking.</div><% } %>
+  <% if (!slots.length) { %>
+    <div class="card"><p>No open slots right now. TAs are still adding availability, so check back soon.</p></div>
+  <% } %>
+  <% let day = null; for (const s of slots) { const d = fmtDay(s.start_at); if (d !== day) { if (day) { %></div><% } day = d; %><h3><%= d %></h3><div class="slotgrid"><% } %>
+    <form method="post" action="/student/rounds/<%= round.id %>/book" class="slotpick" onsubmit="return confirm('<%= mine ? 'Move your booking to' : 'Book' %> <%= fmtTime(s.start_at) %> with <%= s.ta_name %>?')">
+      <%- csrfField() %>
+      <input type="hidden" name="slot_id" value="<%= s.id %>">
+      <button><strong><%= fmtTime(s.start_at) %></strong><span><%= s.ta_name %></span><% if (s.location) { %><span class="small"><%= s.location %></span><% } %></button>
+    </form>
+  <% } if (day) { %></div><% } %>
+<% } %>
+<%- include('partials/footer') %>

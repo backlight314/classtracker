@@ -1,0 +1,43 @@
+<%- include('partials/header') %>
+<h1>Roster</h1>
+<div class="grid2">
+<section class="card">
+  <h2>People (<%= users.length %>)</h2>
+  <table>
+    <tr><th>Name</th><th>Role</th><th>Account</th><th></th></tr>
+    <% for (const u of users) { %>
+    <tr>
+      <td><%= u.name %><div class="muted small"><%= u.email %></div></td>
+      <td>
+        <% if (u.id === user.id) { %><%= u.role %><% } else { %>
+        <form method="post" action="/admin/users/<%= u.id %>/role" class="inline">
+          <%- csrfField() %>
+          <select name="role" onchange="this.form.submit()">
+            <% for (const r of ['student','ta','admin']) { %><option <%= r === u.role ? 'selected' : '' %>><%= r %></option><% } %>
+          </select>
+        </form>
+        <% } %>
+      </td>
+      <td><%- u.active ? '<span class="tag done">active</span>' : '<span class="tag warn">invited</span>' %></td>
+      <td class="right">
+        <form method="post" action="/admin/users/<%= u.id %>/invite" class="inline"><%- csrfField() %><button class="link"><%= u.active ? 'Send reset link' : 'Resend invite' %></button></form>
+        <% if (u.id !== user.id) { %>
+        <form method="post" action="/admin/users/<%= u.id %>/delete" class="inline" onsubmit="return confirm('Delete <%= u.name %> and all their bookings/scores?')"><%- csrfField() %><button class="link danger">Delete</button></form>
+        <% } %>
+      </td>
+    </tr>
+    <% } %>
+  </table>
+</section>
+<section class="card">
+  <h2>Add people</h2>
+  <p class="muted small">One per line: <code>email, name, role</code>. Role is <code>student</code> (default), <code>ta</code> or <code>admin</code>. You can paste straight from a spreadsheet. Existing emails are skipped.</p>
+  <form method="post" action="/admin/users/import" class="stack">
+    <%- csrfField() %>
+    <textarea name="rows" rows="10" placeholder="ada@school.edu, Ada Lovelace&#10;alan@school.edu, Alan Turing, ta" required></textarea>
+    <label class="check"><input type="checkbox" name="send_invites" checked> Email each person an invite link</label>
+    <button>Add</button>
+  </form>
+</section>
+</div>
+<%- include('partials/footer') %>

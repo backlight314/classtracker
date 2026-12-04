@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<div class="card narrow">
+  <h1>Hi <%= invitee.name %></h1>
+  <p class="muted">Choose a password for <%= invitee.email %>.</p>
+  <form method="post" action="/invite/<%= token %>" class="stack">
+    <%- csrfField() %>
+    <label>Password <input name="password" type="password" minlength="8" required></label>
+    <label>Confirm <input name="confirm" type="password" minlength="8" required></label>
+    <button>Save and log in</button>
+  </form>
+</div>
+<%- include('partials/footer') %>
