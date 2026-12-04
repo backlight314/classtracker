@@ -1,9 +1,9 @@
 <%- include('partials/header') %>
-<h1>Gradebook <a class="button small" href="/admin/gradebook.csv">Download CSV</a></h1>
-<% if (!rows.length || !rounds.length) { %><p class="muted">Add students and rounds first.</p><% } else { %>
+<h1>Gradebook <span class="muted small"><%= course.name %></span> <a class="button small" href="<%= cbase %>/manage/gradebook.csv">Download CSV</a></h1>
+<% if (!rows.length || !rounds.length) { %><p class="muted">Add students and rounds to this class first.</p><% } else { %>
 <div class="scroll">
 <table class="gradebook">
-  <tr><th>Student</th><% for (const r of rounds) { %><th><a href="/admin/rounds/<%= r.id %>"><%= r.name %></a></th><% } %></tr>
+  <tr><th>Student</th><% for (const r of rounds) { %><th><a href="<%= cbase %>/manage/rounds/<%= r.id %>"><%= r.name %></a></th><% } %></tr>
   <% for (const s of rows) { %>
   <tr><td><%= s.name %><div class="muted small"><%= s.email %></div></td>
     <% for (const c of s.cells) { %><td class="cell <%= c.cls %>" title="<%= c.title || '' %>"><%= c.text %></td><% } %>

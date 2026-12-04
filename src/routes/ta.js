@@ -1,14 +1,15 @@
-const router = require('express').Router();
+const router = require('express').Router({ mergeParams: true });
 const db = require('../db');
 const notify = require('../notify');
-const { requireRole } = require('../auth');
+const { loadCourse, requireCourseRole } = require('../auth');
 const { parseLocal } = require('../util');
 
-// Admins (professors) can run reviews too.
-router.use(requireRole('ta', 'admin'));
+// Mounted at /c/:cid/ta. Instructors can run reviews too.
+router.use(loadCourse, requireCourseRole('ta', 'instructor'));
+const base = (req) => `/c/${req.course.id}/ta`;
 
 router.get('/', async (req, res) => {
-  const rounds = await db.all('SELECT * FROM rounds ORDER BY booking_deadline DESC');
+  const rounds = await db.all('SELECT * FROM rounds WHERE course_id = ? ORDER BY booking_deadline DESC', req.course.id);
   const r = rounds.find((x) => x.id === Number(req.query.round)) || rounds[0];
   if (r) {
     r.slots = await db.all(`
@@ -16,15 +17,15 @@ router.get('/', async (req, res) => {
       FROM slots s LEFT JOIN bookings b ON b.slot_id = s.id LEFT JOIN users u ON u.id = b.student_id
       WHERE s.ta_id = ? AND s.round_id = ? ORDER BY s.start_at`, req.user.id, r.id);
   }
-  res.render('ta', { title: 'My reviews', rounds, selectedRound: r?.id, current: r || null });
+  res.render('ta', { title: `My reviews · ${req.course.name}`, rounds, selectedRound: r?.id, current: r || null });
 });
 
 // Turn an availability block into slots of the round's length, skipping overlaps.
 router.post('/availability', async (req, res) => {
-  const round = await db.get('SELECT * FROM rounds WHERE id = ?', req.body.round_id);
+  const round = await db.get('SELECT * FROM rounds WHERE id = ? AND course_id = ?', req.body.round_id, req.course.id);
   const { date, start, end } = req.body;
   const from = parseLocal(`${date}T${start}`), to = parseLocal(`${date}T${end}`);
-  const back = `/ta?round=${round?.id || ''}`;
+  const back = `${base(req)}?round=${round?.id || ''}`;
   if (!round || !from || !to || to <= from) { req.flash('error', 'Pick a round, a date and an end time after the start time.'); return res.redirect(back); }
   if (from < Date.now()) { req.flash('error', 'That time is in the past.'); return res.redirect(back); }
 
@@ -43,50 +44,50 @@ router.post('/availability', async (req, res) => {
 });
 
 router.post('/slots/:id/delete', async (req, res) => {
-  const s = await db.get('SELECT * FROM slots WHERE id = ? AND ta_id = ?', req.params.id, req.user.id);
-  if (!s) return res.redirect('/ta');
+  const s = await db.get('SELECT s.* FROM slots s JOIN rounds r ON r.id = s.round_id WHERE s.id = ? AND s.ta_id = ? AND r.course_id = ?', req.params.id, req.user.id, req.course.id);
+  if (!s) return res.redirect(base(req));
   const r = await db.run('DELETE FROM slots WHERE id = ? AND NOT EXISTS (SELECT 1 FROM bookings WHERE slot_id = ?)', s.id, s.id);
   if (!r.changes) req.flash('error', 'That slot is booked. Cancel the booking first.');
-  res.redirect(`/ta?round=${s.round_id}`);
+  res.redirect(`${base(req)}?round=${s.round_id}`);
 });
 
 async function ownBooking(req) {
   const i = await notify.bookingInfo(req.params.id);
-  return i && (i.ta_email === req.user.email || req.user.role === 'admin') ? i : null;
+  return i && i.course_id === req.course.id && (i.ta_id === req.user.id || req.courseRole === 'instructor') ? i : null;
 }
 
 // Staff may cancel any time (no cutoff); the student is emailed.
 router.post('/bookings/:id/cancel', async (req, res) => {
   const i = await ownBooking(req);
-  if (!i) return res.redirect('/ta');
+  if (!i) return res.redirect(base(req));
   await db.run('DELETE FROM bookings WHERE id = ?', i.id);
   await db.logEvent(i.round_id, req.user.id, i.student_id, 'cancelled_by_staff', null);
   notify.cancelled(i, true);
   req.flash('ok', `Cancelled ${i.student_name}'s booking; they were emailed to rebook.`);
-  res.redirect(req.get('Referer') || '/ta');
+  res.redirect(req.get('Referer') || base(req));
 });
 
 router.post('/bookings/:id/grade', async (req, res) => {
   const i = await ownBooking(req);
-  if (!i) return res.redirect('/ta');
+  if (!i) return res.redirect(base(req));
   const score = Number(req.body.score);
-  if (req.body.score === '' || !Number.isFinite(score)) { req.flash('error', 'Enter a numeric score.'); return res.redirect(`/ta?round=${i.round_id}`); }
+  if (req.body.score === '' || !Number.isFinite(score)) { req.flash('error', 'Enter a numeric score.'); return res.redirect(`${base(req)}?round=${i.round_id}`); }
   const feedback = (req.body.feedback || '').trim();
   await db.run("UPDATE bookings SET status = 'completed', score = ?, feedback = ? WHERE id = ?", score, feedback, i.id);
   await db.logEvent(i.round_id, req.user.id, i.student_id, 'graded', String(score));
   if (req.body.email_student) notify.graded({ ...i, score, feedback });
   req.flash('ok', `Saved score for ${i.student_name}.`);
-  res.redirect(`/ta?round=${i.round_id}`);
+  res.redirect(`${base(req)}?round=${i.round_id}`);
 });
 
 router.post('/bookings/:id/noshow', async (req, res) => {
   const i = await ownBooking(req);
-  if (!i) return res.redirect('/ta');
+  if (!i) return res.redirect(base(req));
   await db.run("UPDATE bookings SET status = 'no_show', score = NULL WHERE id = ?", i.id);
   await db.logEvent(i.round_id, req.user.id, i.student_id, 'no_show', null);
   notify.noShow(i);
   req.flash('ok', `Marked ${i.student_name} as no-show.`);
-  res.redirect(`/ta?round=${i.round_id}`);
+  res.redirect(`${base(req)}?round=${i.round_id}`);
 });
 
 module.exports = router;

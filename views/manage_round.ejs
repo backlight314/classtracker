@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<p><a href="/admin">← All rounds</a></p>
+<p><a href="<%= cbase %>/manage">← All rounds</a></p>
 <h1><%= round.name %></h1>
 <p class="muted">Booking closes <strong><%= fmt(round.booking_deadline) %></strong> · <%= round.slot_minutes %>-min slots · students can cancel up to <%= round.cancel_cutoff_hours %>h before</p>
 <% if (round.description) { %><p><%= round.description %></p><% } %>
@@ -9,7 +9,7 @@
   <% const booked = selected.filter(s => s.booking_id).length; const unnotified = selected.filter(s => !s.notified).length; %>
   <h2>Selected students <span class="muted">(<%= booked %>/<%= selected.length %> booked)</span></h2>
   <% if (unnotified) { %>
-    <form method="post" action="/admin/rounds/<%= round.id %>/notify" class="inline">
+    <form method="post" action="<%= cbase %>/manage/rounds/<%= round.id %>/notify" class="inline">
       <%- csrfField() %><button>Email selected students (<%= unnotified %> not yet notified)</button>
     </form>
   <% } %>
@@ -33,11 +33,11 @@
       </td>
       <td class="right">
         <% if (s.booking_id && s.status === 'booked') { %>
-        <form method="post" action="/ta/bookings/<%= s.booking_id %>/cancel" class="inline" onsubmit="return confirm('Cancel this booking? The student will be emailed.')">
+        <form method="post" action="<%= cbase %>/ta/bookings/<%= s.booking_id %>/cancel" class="inline" onsubmit="return confirm('Cancel this booking? The student will be emailed.')">
           <%- csrfField() %><button class="link">Cancel booking</button>
         </form>
         <% } %>
-        <form method="post" action="/admin/rounds/<%= round.id %>/students/<%= s.id %>/remove" class="inline" onsubmit="return confirm('Remove <%= s.name %> from this round?')">
+        <form method="post" action="<%= cbase %>/manage/rounds/<%= round.id %>/students/<%= s.id %>/remove" class="inline" onsubmit="return confirm('Remove <%= s.name %> from this round?')">
           <%- csrfField() %><button class="link danger">Remove</button>
         </form>
       </td>
@@ -50,14 +50,14 @@
 <div>
 <section class="card">
   <h2>Select students</h2>
-  <form method="post" action="/admin/rounds/<%= round.id %>/random" class="row">
+  <form method="post" action="<%= cbase %>/manage/rounds/<%= round.id %>/random" class="row">
     <%- csrfField() %>
     <label>Randomly pick <input type="number" name="count" min="1" value="5" style="width:5em"></label>
     <button>Pick</button>
   </form>
   <p class="muted small">Random picks favour students with the fewest past reviews.</p>
   <% if (others.length) { %>
-  <form method="post" action="/admin/rounds/<%= round.id %>/students">
+  <form method="post" action="<%= cbase %>/manage/rounds/<%= round.id %>/students">
     <%- csrfField() %>
     <div class="checklist">
       <% for (const s of others) { %>
@@ -66,7 +66,7 @@
     </div>
     <button>Add checked students</button>
   </form>
-  <% } else { %><p class="muted small">Every student on the roster is selected. <a href="/admin/users">Add students</a>.</p><% } %>
+  <% } else { %><p class="muted small">Every student on the roster is selected. <a href="<%= cbase %>/manage/roster">Add students</a>.</p><% } %>
 </section>
 
 <section class="card">
@@ -82,7 +82,7 @@
 
 <details class="card">
   <summary>Edit round settings</summary>
-  <form method="post" action="/admin/rounds/<%= round.id %>/edit" class="stack">
+  <form method="post" action="<%= cbase %>/manage/rounds/<%= round.id %>/edit" class="stack">
     <%- csrfField() %>
     <label>Name <input name="name" value="<%= round.name %>" required></label>
     <label>Instructions <textarea name="description" rows="2"><%= round.description %></textarea></label>
@@ -93,7 +93,7 @@
     </div>
     <button>Save</button>
   </form>
-  <form method="post" action="/admin/rounds/<%= round.id %>/delete" onsubmit="return confirm('Delete this round and all its slots, bookings and scores?')">
+  <form method="post" action="<%= cbase %>/manage/rounds/<%= round.id %>/delete" onsubmit="return confirm('Delete this round and all its slots, bookings and scores?')">
     <%- csrfField() %><button class="danger">Delete round</button>
   </form>
 </details>

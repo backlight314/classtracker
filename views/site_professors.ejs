@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+<h1>Site admin <a class="button small secondary" href="/site/emails">Email log</a></h1>
+<div class="grid2">
+<section class="card">
+  <h2>Who can create classes</h2>
+  <table>
+    <tr><th>Name</th><th>Role</th><th>Classes taught</th><th></th></tr>
+    <% for (const p of people) { %>
+    <tr><td><%= p.name %><div class="muted small"><%= p.email %></div></td><td><%= p.site_role === 'admin' ? 'Site admin' : 'Professor' %></td><td><%= p.classes %></td>
+      <td class="right"><% if (p.site_role === 'professor') { %><form method="post" action="/site/professors/<%= p.id %>/remove" class="inline"><%- csrfField() %><button class="link danger">Remove</button></form><% } %></td></tr>
+    <% } %>
+  </table>
+</section>
+<section class="card">
+  <h2>Add a professor</h2>
+  <p class="muted small">Professors can create their own classes and manage them. Instructors added to a single class's roster don't need this.</p>
+  <form method="post" action="/site/professors" class="stack">
+    <%- csrfField() %>
+    <label>Email <input name="email" type="email" required></label>
+    <label>Name <span class="muted small">(if they're new)</span><input name="name"></label>
+    <button>Add professor</button>
+  </form>
+</section>
+</div>
+<%- include('partials/footer') %>

@@ -1,24 +1,34 @@
 # ClassTracker
 
-Code review scheduling and scoring for a class. It replaces Calendly and the score spreadsheet.
+Code review scheduling and scoring for classes. It replaces Calendly and the score spreadsheet. **Several classes run in parallel on one site**, each with its own roster, TAs, rounds and gradebook.
 
-- **Professor (admin):** creates review rounds, picks which students are selected, manages the roster, sees the gradebook and exports CSV.
-- **TA:** enters availability blocks, which are split into slots automatically. Sees their bookings, enters scores and feedback, marks no-shows.
-- **Student:** sees only the rounds they're selected for. Books one slot and can cancel or reschedule until the cutoff. Sees their own score and feedback.
+## Roles
+- **Site admin:** the first person to sign in. Decides who counts as a professor, and can see every class.
+- **Professor:** can create classes. Becomes the **instructor** of each class they create.
+- **Per-class roles:** instructor, TA or student, set separately in each class. The same person can be a TA in CS 101 and a student in CS 201.
+  - **Instructor:** creates rounds, picks which students are selected, manages the roster, sees the gradebook and exports CSV, and can run reviews like a TA.
+  - **TA:** enters availability blocks, which are split into slots automatically. Sees their bookings, enters scores and feedback, marks no-shows.
+  - **Student:** sees only rounds they're selected for. Books one slot and can cancel or reschedule until the cutoff. Sees their own score and feedback.
+
+People in several classes switch between them from the dropdown in the header.
 
 ## How it solves the old problems
 
 | Problem | Fix |
 |---|---|
 | Setting up Calendly every round | Create a round in one form. TAs add time blocks and slots are generated. |
-| Students who weren't selected booking | Login is required. Only selected students can see or book a round, and the server enforces it. |
+| Students who weren't selected booking | Sign-in is required. Only selected students can see or book a round, and the server enforces it. |
 | Double booking | Database constraints: one booking per student per round, one student per slot. Picking a new slot *moves* the booking. |
-| Students who never book | Automatic reminder emails 72h and 24h before the deadline. The round page shows who hasn't booked, and the gradebook shows "Never booked". |
+| Students who never book | Reminder emails 72h and 24h before the deadline. The round page shows who hasn't booked, and the gradebook shows "Never booked". |
 | Last-minute cancellations | Students can't cancel or reschedule within the cutoff (default 24h, set per round). Only staff can. Every change is in the round's activity log. |
-| The spreadsheet | Scores are entered on the booking. Gradebook view plus CSV export. |
+| The spreadsheet | Scores are entered on the booking. Gradebook for each class, plus CSV export. |
 
 ### Emails sent
-Invite or password reset · selected for a round · booking confirmation (student + TA) · cancellation (student + TA) · reminder to book (72h/24h before the deadline) · reminder of an upcoming review (24h before, student + TA) · score and feedback posted · no-show.
+Added to a class · selected for a round · booking confirmation (student + TA) · cancellation (student + TA) · reminder to book (72h/24h before the deadline) · reminder of an upcoming review (24h before, student + TA) · score and feedback posted · no-show. Subjects start with the class name, for example `[CS 101] Booked: …`.
+
+### Sign-in
+- **Sign in with Google** (recommended): no passwords. The app lets someone in only if their Google email is on a class roster. Set `ALLOWED_EMAIL_DOMAINS=school.edu` to allow school accounts only.
+- **Password login** always works as a fallback. When Google isn't configured, new people get a set-password link by email.
 
 ## Run it
 
@@ -28,13 +38,18 @@ cp .env.example .env   # for local use, defaults work; SMTP optional
 npm start
 ```
 
-Open http://localhost:3000. The first visit asks you to create the professor account. Then:
+Open http://localhost:3000. The first visit asks you to create the site admin account. Then:
 
-1. **Roster:** paste `email, name, role` lines (role = `student` / `ta` / `admin`). Everyone gets an invite link to set their password.
-2. **Rounds → New round:** set the name, booking deadline, slot length and cancel cutoff.
-3. On the round page, **select students** (checkboxes or "randomly pick N", which favours students with the fewest past reviews). Then click **Email selected students**.
-4. TAs open **My reviews** and add availability.
-5. Students book from the email link. TAs score afterwards. Check the **Gradebook**.
+1. **New class:** enter a name and term. Repeat for each class.
+2. In the class, open **Roster** and paste `email, name, role` lines (role = `student` / `ta` / `instructor`). Everyone gets an email.
+3. **Rounds → New round:** set the name, booking deadline, slot length and cancel cutoff.
+4. On the round page, **select students** (checkboxes or "randomly pick N", which favours students with the fewest past reviews in that class). Then click **Email selected students**.
+5. TAs open **My reviews** and add availability.
+6. Students book from the email link. TAs score afterwards. Check the class **Gradebook**.
+
+Other professors: the site admin adds them under **Site admin → Add a professor**, and they can then create their own classes. A co-instructor for a single class just needs to be on that class's roster with role `instructor`.
+
+Between semesters: open the class's **Settings** and archive it. Scores stay viewable, but booking and reminders stop. Then create a new class for the next term.
 
 ### Email setup
 Any SMTP server works, for example a Gmail app password (`smtp.gmail.com`, port 465, `SMTP_SECURE=true`), SendGrid, Mailgun or your school's SMTP. Without `SMTP_HOST`, emails are not sent. They are recorded under **Admin → Emails** so you can test everything locally.
@@ -54,19 +69,29 @@ Total cost: $0. The site sleeps after about 15 minutes with no visitors. The fir
 2. Go to https://myaccount.google.com/apppasswords and create an app password.
 3. You'll use these settings: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=<the gmail address>`, `SMTP_PASS=<16-char app password>`, `MAIL_FROM="ClassTracker <the gmail address>"`.
 
-### 3. Hosting: Render (free)
+### 3. Google sign-in (free)
+1. Go to https://console.cloud.google.com, create a project, then open **APIs & Services → OAuth consent screen**. Choose **External**, fill in the app name and your email, and **publish** it. Only the basic email and profile permissions are used, so Google doesn't need to verify the app.
+2. Open **Credentials → Create credentials → OAuth client ID → Web application**.
+3. Under **Authorized redirect URIs**, add `https://<your-app>.onrender.com/auth/google/callback`. Add `http://localhost:3000/auth/google/callback` too if you want it working locally.
+4. Copy the client ID and secret. These go into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+5. Optional: set `ALLOWED_EMAIL_DOMAINS=yourschool.edu` to allow school accounts only.
+
+You can skip this step and add it later. Until then, everyone uses password login.
+
+### 4. Hosting: Render (free)
 1. Sign up at https://render.com with GitHub.
 2. Click **New → Blueprint** and pick this repo. Render reads `render.yaml`.
 3. Fill in the asked-for values:
    - `TIMEZONE`, for example `America/New_York`
    - `DATABASE_URL` and `DATABASE_AUTH_TOKEN` from Turso
    - the `SMTP_*` and `MAIL_FROM` values from Gmail
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ALLOWED_EMAIL_DOMAINS` from step 3
    - `BASE_URL`: you get the URL after the first deploy. Set it then and redeploy.
    - `SESSION_SECRET` and `CRON_SECRET` are generated for you.
-4. Open the site and create the professor account. **Do this right away.** Whoever opens the site first becomes the admin.
+4. Open the site and sign in right away. **The first person to sign in becomes the site admin.**
 
-### 4. Reminders: cron-job.org (free)
-Free Render instances sleep, so an outside scheduler triggers the reminder emails:
+### 5. Reminders: cron-job.org (free)
+Free Render instances sleep, so an outside scheduler triggers the reminder emails. One job covers every class:
 1. Sign up at https://cron-job.org and create a job.
 2. URL: `https://<your-app>.onrender.com/jobs/run?key=<CRON_SECRET>`. Copy the secret from Render → Environment.
 3. Schedule: every 10 minutes.

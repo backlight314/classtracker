@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+<h1>My classes</h1>
+<div class="grid2">
+<section>
+  <% const act = courses.filter(c => !c.archived), arch = courses.filter(c => c.archived); %>
+  <% if (!courses.length) { %>
+    <div class="card"><p><%= canCreate ? 'No classes yet. Create your first one →' : "You're not on any class roster yet. Ask your professor or TA to add your email." %></p></div>
+  <% } %>
+  <div class="coursegrid">
+  <% for (const c of act) { %>
+    <a class="card coursecard" href="/c/<%= c.id %>/<%= roleHome[c.role] %>">
+      <strong><%= c.name %></strong>
+      <span class="muted small"><%= c.term || '' %></span>
+      <span class="tag <%= c.role === 'student' ? 'pending' : 'done' %>"><%= { instructor: 'Instructor', ta: 'TA', student: 'Student' }[c.role] %></span>
+    </a>
+  <% } %>
+  </div>
+  <% if (arch.length) { %>
+  <details class="card"><summary>Archived classes (<%= arch.length %>)</summary>
+    <ul><% for (const c of arch) { %><li><a href="/c/<%= c.id %>/<%= roleHome[c.role] %>"><%= c.name %></a> <span class="muted small"><%= c.term || '' %></span></li><% } %></ul>
+  </details>
+  <% } %>
+</section>
+<% if (canCreate) { %>
+<section class="card">
+  <h2>New class</h2>
+  <form method="post" action="/courses" class="stack">
+    <%- csrfField() %>
+    <label>Class name <input name="name" placeholder="CS 101 – Intro to Programming" required></label>
+    <label>Term <input name="term" placeholder="Spring 2027"></label>
+    <button>Create class</button>
+  </form>
+  <p class="muted small">Each class has its own roster, TAs, rounds and gradebook. You'll be its instructor.</p>
+</section>
+<% } %>
+</div>
+<%- include('partials/footer') %>

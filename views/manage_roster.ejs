@@ -1,0 +1,40 @@
+<%- include('partials/header') %>
+<h1>Roster <span class="muted small"><%= course.name %></span></h1>
+<div class="grid2">
+<section class="card">
+  <% const n = (r) => members.filter(m => m.role === r).length; %>
+  <h2><%= n('student') %> students · <%= n('ta') %> TAs · <%= n('instructor') %> instructor(s)</h2>
+  <table>
+    <tr><th>Name</th><th>Role in this class</th><th>Status</th><th></th></tr>
+    <% for (const m of members) { %>
+    <tr>
+      <td><%= m.name %><div class="muted small"><%= m.email %></div></td>
+      <td>
+        <form method="post" action="<%= cbase %>/manage/roster/<%= m.id %>/role" class="inline">
+          <%- csrfField() %>
+          <select name="role" onchange="this.form.submit()">
+            <% for (const [v, l] of [['student','Student'],['ta','TA'],['instructor','Instructor']]) { %><option value="<%= v %>" <%= v === m.role ? 'selected' : '' %>><%= l %></option><% } %>
+          </select>
+        </form>
+      </td>
+      <td><%- m.joined ? '<span class="tag done">signed in</span>' : '<span class="tag warn">not yet</span>' %></td>
+      <td class="right">
+        <form method="post" action="<%= cbase %>/manage/roster/<%= m.id %>/welcome" class="inline"><%- csrfField() %><button class="link">Re-send email</button></form>
+        <form method="post" action="<%= cbase %>/manage/roster/<%= m.id %>/remove" class="inline" onsubmit="return confirm('Remove <%= m.name %> from <%= course.name %>? Their selections, bookings and slots in this class are deleted. Other classes are not affected.')"><%- csrfField() %><button class="link danger">Remove</button></form>
+      </td>
+    </tr>
+    <% } %>
+  </table>
+</section>
+<section class="card">
+  <h2>Add people to this class</h2>
+  <p class="muted small">One per line: <code>email, name, role</code>. Role is <code>student</code> (default), <code>ta</code> or <code>instructor</code>. You can paste straight from a spreadsheet. People already in another class only need their email.</p>
+  <form method="post" action="<%= cbase %>/manage/roster/import" class="stack">
+    <%- csrfField() %>
+    <textarea name="rows" rows="10" placeholder="ada@school.edu, Ada Lovelace&#10;alan@school.edu, Alan Turing, ta" required></textarea>
+    <label class="check"><input type="checkbox" name="send_invites" checked> Email each new person <%= googleOn ? '(they sign in with Google)' : '(with a set-password link)' %></label>
+    <button>Add to <%= course.name %></button>
+  </form>
+</section>
+</div>
+<%- include('partials/footer') %>

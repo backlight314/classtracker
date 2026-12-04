@@ -15,19 +15,41 @@ if (!url) {
 const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
 
 const SCHEMA = `
+-- site_role: admin (runs the site), professor (can create classes), user (everyone else).
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY,
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
   name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('admin','ta','student')),
+  site_role TEXT NOT NULL DEFAULT 'user' CHECK (site_role IN ('admin','professor','user')),
   password_hash TEXT,
   invite_token TEXT UNIQUE,
   invite_expires INTEGER,
+  last_login_at INTEGER,
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS courses (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  term TEXT,
+  archived INTEGER NOT NULL DEFAULT 0,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at INTEGER NOT NULL
+);
+
+-- Per-class roles: the same person can be a TA in one class and a student in another.
+CREATE TABLE IF NOT EXISTS course_members (
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('instructor','ta','student')),
+  added_at INTEGER NOT NULL,
+  PRIMARY KEY (course_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS course_members_user ON course_members(user_id);
+
 CREATE TABLE IF NOT EXISTS rounds (
   id INTEGER PRIMARY KEY,
+  course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   description TEXT,
   booking_deadline INTEGER NOT NULL,          -- epoch ms; no booking after this
@@ -35,6 +57,7 @@ CREATE TABLE IF NOT EXISTS rounds (
   slot_minutes INTEGER NOT NULL DEFAULT 20,
   created_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS rounds_course ON rounds(course_id);
 
 -- Which students are selected for a round. Only these may book.
 CREATE TABLE IF NOT EXISTS round_students (
@@ -53,6 +76,7 @@ CREATE TABLE IF NOT EXISTS slots (
   location TEXT,
   UNIQUE (ta_id, start_at)
 );
+CREATE INDEX IF NOT EXISTS slots_round ON slots(round_id);
 
 -- UNIQUE(slot_id): a slot can't be double booked.
 -- UNIQUE(round_id, student_id): a student can only hold one booking per round.
@@ -69,7 +93,6 @@ CREATE TABLE IF NOT EXISTS bookings (
   UNIQUE (round_id, student_id)
 );
 
--- Audit log: bookings, cancellations, grading etc.
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY,
   round_id INTEGER REFERENCES rounds(id) ON DELETE CASCADE,
@@ -80,7 +103,6 @@ CREATE TABLE IF NOT EXISTS events (
   created_at INTEGER NOT NULL
 );
 
--- "Book your slot" reminders already sent, so each goes out once.
 CREATE TABLE IF NOT EXISTS reminders (
   round_id INTEGER NOT NULL REFERENCES rounds(id) ON DELETE CASCADE,
   student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -111,7 +133,12 @@ const toRun = (rs) => ({ changes: rs.rowsAffected, lastInsertRowid: rs.lastInser
 
 const db = {
   url,
-  init: () => client.executeMultiple(SCHEMA),
+  async init() {
+    // Refuse to start on a database from the old single-class version.
+    const old = await client.execute("SELECT 1 FROM pragma_table_info('users') WHERE name = 'role'");
+    if (old.rows.length) throw new Error('This database uses the old single-class layout. Delete data/classtracker.db (or create a fresh Turso database) and restart.');
+    await client.executeMultiple(SCHEMA);
+  },
   all: async (sql, ...a) => toObjects(await client.execute({ sql, args: args(a) })),
   get: async (sql, ...a) => toObjects(await client.execute({ sql, args: args(a) }))[0],
   run: async (sql, ...a) => toRun(await client.execute({ sql, args: args(a) })),

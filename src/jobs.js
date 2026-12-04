@@ -13,7 +13,8 @@ async function run() {
     let bookReminders = 0, reviewReminders = 0;
 
     // 1) Selected students who haven't booked: remind at 72h and 24h before the deadline.
-    const rounds = await db.all('SELECT * FROM rounds WHERE booking_deadline > ? AND booking_deadline <= ?', now, now + 72 * H);
+    const rounds = await db.all(`SELECT r.*, c.name AS course_name FROM rounds r JOIN courses c ON c.id = r.course_id
+      WHERE c.archived = 0 AND r.booking_deadline > ? AND r.booking_deadline <= ?`, now, now + 72 * H);
     for (const r of rounds) {
       const kind = r.booking_deadline - now <= 24 * H ? '24h' : '72h';
       const unbooked = await db.all(`

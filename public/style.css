@@ -71,3 +71,14 @@ pre { white-space:pre-wrap; background:#f8fafc; padding:.7rem; border-radius:6px
 pre.feedback { font-family:inherit; font-size:.95rem; }
 details > summary { cursor:pointer; }
 code { background:#eef0f3; padding:0 .3em; border-radius:4px; }
+.switcher { background:#1f2937; color:#fff; border:1px solid #374151; border-radius:6px; padding:.3rem .5rem; max-width:260px; }
+.coursename { color:#fff; font-weight:600; }
+.coursegrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:1rem; }
+.coursecard { display:flex; flex-direction:column; gap:.3rem; text-decoration:none; color:var(--text); transition:border-color .15s; }
+.coursecard:hover { border-color:var(--accent); }
+.coursecard strong { font-size:1.05rem; }
+.coursecard .tag { align-self:flex-start; }
+.button.google { display:flex; align-items:center; justify-content:center; gap:.6rem; background:#fff; color:#1f2937; border:1px solid #cfd4dc; width:100%; padding:.65rem 1rem; }
+.button.google:hover { background:#f8fafc; filter:none; }
+.pwlogin { margin-top:1rem; }
+.pwlogin form { margin-top:.7rem; }

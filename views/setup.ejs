@@ -1,7 +1,11 @@
 <%- include('partials/header') %>
 <div class="card narrow">
   <h1>Welcome to ClassTracker</h1>
-  <p class="muted">Create the professor (admin) account. You'll add TAs and students next.</p>
+  <p class="muted">Create the site admin account (usually the professor). You'll create classes and add TAs and students next.</p>
+  <% if (google) { %>
+    <a class="button google" href="/auth/google">Continue with Google</a>
+    <p class="muted small">…or create a password account:</p>
+  <% } %>
   <form method="post" action="/setup" class="stack">
     <%- csrfField() %>
     <label>Name <input name="name" required></label>

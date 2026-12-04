@@ -1,8 +1,8 @@
 <%- include('partials/header') %>
-<h1>My reviews</h1>
-<% if (!rounds.length) { %><p class="muted">No code review rounds yet. The professor creates them.</p><% } else { %>
+<h1>My reviews <span class="muted small"><%= course.name %></span></h1>
+<% if (!rounds.length) { %><p class="muted">No code review rounds in this class yet. The instructor creates them.</p><% } else { %>
 <nav class="tabs">
-  <% for (const r of rounds) { %><a href="/ta?round=<%= r.id %>" class="<%= r.id === selectedRound ? 'on' : '' %>"><%= r.name %></a><% } %>
+  <% for (const r of rounds) { %><a href="<%= cbase %>/ta?round=<%= r.id %>" class="<%= r.id === selectedRound ? 'on' : '' %>"><%= r.name %></a><% } %>
 </nav>
 <% const r = current; %>
 <p class="muted">Booking closes <%= fmt(r.booking_deadline) %> · <%= r.slot_minutes %>-min slots</p>
@@ -17,7 +17,7 @@
       <% if (s.location) { %><span class="muted small"><%= s.location %></span><% } %>
       <% if (!s.booking_id) { %>
         <span class="muted">open</span>
-        <form method="post" action="/ta/slots/<%= s.id %>/delete" class="inline right"><%- csrfField() %><button class="link danger">Remove</button></form>
+        <form method="post" action="<%= cbase %>/ta/slots/<%= s.id %>/delete" class="inline right"><%- csrfField() %><button class="link danger">Remove</button></form>
       <% } else { %>
         <span><%= s.student_name %> <span class="muted small"><%= s.student_email %></span></span>
         <% if (s.status === 'completed') { %><span class="tag done">Score <%= s.score %></span><% } else if (s.status === 'no_show') { %><span class="tag bad">No-show</span><% } else { %><span class="tag pending">Booked</span><% } %>
@@ -26,7 +26,7 @@
     <% if (s.booking_id) { %>
     <details <%= s.status === 'booked' && s.start_at < now ? 'open' : '' %>>
       <summary class="small">Score / feedback</summary>
-      <form method="post" action="/ta/bookings/<%= s.booking_id %>/grade" class="stack">
+      <form method="post" action="<%= cbase %>/ta/bookings/<%= s.booking_id %>/grade" class="stack">
         <%- csrfField() %>
         <label>Score <input type="number" step="any" name="score" value="<%= s.score ?? '' %>" required style="width:7em"></label>
         <label>Feedback <textarea name="feedback" rows="3"><%= s.feedback || '' %></textarea></label>
@@ -37,10 +37,10 @@
       </form>
       <div class="row">
         <% if (s.status !== 'no_show') { %>
-        <form method="post" action="/ta/bookings/<%= s.booking_id %>/noshow" class="inline" onsubmit="return confirm('Mark as no-show? The student will be emailed.')"><%- csrfField() %><button class="link danger">Mark no-show</button></form>
+        <form method="post" action="<%= cbase %>/ta/bookings/<%= s.booking_id %>/noshow" class="inline" onsubmit="return confirm('Mark as no-show? The student will be emailed.')"><%- csrfField() %><button class="link danger">Mark no-show</button></form>
         <% } %>
         <% if (s.status === 'booked') { %>
-        <form method="post" action="/ta/bookings/<%= s.booking_id %>/cancel" class="inline" onsubmit="return confirm('Cancel this booking? The student will be emailed to rebook.')"><%- csrfField() %><button class="link danger">Cancel booking</button></form>
+        <form method="post" action="<%= cbase %>/ta/bookings/<%= s.booking_id %>/cancel" class="inline" onsubmit="return confirm('Cancel this booking? The student will be emailed to rebook.')"><%- csrfField() %><button class="link danger">Cancel booking</button></form>
         <% } %>
       </div>
     </details>
@@ -51,7 +51,7 @@
 <section class="card">
   <h2>Add availability</h2>
   <p class="muted small">Enter a block of time and it's split into <%= r.slot_minutes %>-minute slots. Overlaps with your existing slots are skipped.</p>
-  <form method="post" action="/ta/availability" class="stack">
+  <form method="post" action="<%= cbase %>/ta/availability" class="stack">
     <%- csrfField() %>
     <input type="hidden" name="round_id" value="<%= r.id %>">
     <label>Date <input type="date" name="date" required></label>

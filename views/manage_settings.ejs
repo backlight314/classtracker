@@ -1,0 +1,23 @@
+<%- include('partials/header') %>
+<h1>Class settings</h1>
+<div class="grid2">
+<section class="card">
+  <form method="post" action="<%= cbase %>/manage/settings" class="stack">
+    <%- csrfField() %>
+    <label>Class name <input name="name" value="<%= course.name %>" required></label>
+    <label>Term <input name="term" value="<%= course.term || '' %>" placeholder="Spring 2027"></label>
+    <label class="check"><input type="checkbox" name="archived" <%= course.archived ? 'checked' : '' %>> Archived. Hidden from the class switcher, students can't book, and no reminders are sent. Scores stay viewable.</label>
+    <button>Save</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Delete class</h2>
+  <p class="muted small">Permanently deletes this class's rounds, slots, bookings and scores, and removes everyone from its roster. People's accounts and their other classes are not affected. Export the gradebook first.</p>
+  <form method="post" action="<%= cbase %>/manage/delete" class="stack">
+    <%- csrfField() %>
+    <label>Type <strong><%= course.name %></strong> to confirm <input name="confirm" autocomplete="off"></label>
+    <button class="danger">Delete class</button>
+  </form>
+</section>
+</div>
+<%- include('partials/footer') %>

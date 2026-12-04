@@ -43,6 +43,10 @@ app.use(async (req, res, next) => {
   Object.assign(res.locals, util, {
     user: null,
     flash: null,
+    course: null,
+    courseRole: null,
+    cbase: '',
+    myCourses: [],
     csrfField: () => `<input type="hidden" name="_csrf" value="${req.session.csrf}">`,
     now: Date.now(),
     path: req.path,
@@ -51,8 +55,13 @@ app.use(async (req, res, next) => {
     return res.status(403).render('error', { title: 'Expired form', message: 'This form expired. Go back, reload the page and try again.' });
   }
   req.user = req.session.userId
-    ? (await db.get('SELECT id, email, name, role FROM users WHERE id = ?', req.session.userId)) || null
+    ? (await db.get('SELECT id, email, name, site_role FROM users WHERE id = ?', req.session.userId)) || null
     : null;
+  // Classes for the header switcher.
+  res.locals.myCourses = !req.user ? [] : req.user.site_role === 'admin'
+    ? await db.all('SELECT id, name, term FROM courses WHERE archived = 0 ORDER BY name')
+    : await db.all(`SELECT c.id, c.name, c.term FROM courses c JOIN course_members m ON m.course_id = c.id
+        WHERE m.user_id = ? AND c.archived = 0 ORDER BY c.name`, req.user.id);
   req.flash = (type, msg) => { req.session.flash = { type, msg }; };
   res.locals.user = req.user;
   res.locals.flash = req.session.flash || null;
@@ -61,9 +70,10 @@ app.use(async (req, res, next) => {
 });
 
 app.use(require('./routes/auth'));
-app.use('/admin', require('./routes/admin'));
-app.use('/ta', require('./routes/ta'));
-app.use('/student', require('./routes/student'));
+app.use(require('./routes/courses'));
+app.use('/c/:cid/manage', require('./routes/manage'));
+app.use('/c/:cid/ta', require('./routes/ta'));
+app.use('/c/:cid/student', require('./routes/student'));
 
 app.use((req, res) => res.status(404).render('error', { title: 'Not found', message: 'Page not found.' }));
 app.use((err, req, res, next) => {

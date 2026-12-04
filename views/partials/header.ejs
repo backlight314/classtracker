@@ -10,19 +10,35 @@
 <header class="top">
   <a class="brand" href="/">ClassTracker</a>
   <% if (user) { %>
+  <% if (myCourses.length > 1 || (course && !myCourses.some(c => c.id === course.id))) { %>
+    <select class="switcher" onchange="location = this.value" aria-label="Switch class">
+      <% if (!course) { %><option value="/" selected>Choose a class…</option><% } %>
+      <% if (course && !myCourses.some(c => c.id === course.id)) { %><option selected><%= course.name %></option><% } %>
+      <% for (const c of myCourses) { %><option value="/c/<%= c.id %>" <%= course && course.id === c.id ? 'selected' : '' %>><%= c.name %><%= c.term ? ' · ' + c.term : '' %></option><% } %>
+    </select>
+  <% } else if (course) { %>
+    <span class="coursename"><%= course.name %></span>
+  <% } %>
   <nav>
-    <% if (user.role === 'admin') { %>
-      <a href="/admin" class="<%= path === '/admin' || path.startsWith('/admin/rounds') ? 'on' : '' %>">Rounds</a>
-      <a href="/ta" class="<%= path.startsWith('/ta') ? 'on' : '' %>">My reviews</a>
-      <a href="/admin/users" class="<%= path.startsWith('/admin/users') ? 'on' : '' %>">Roster</a>
-      <a href="/admin/gradebook" class="<%= path.startsWith('/admin/gradebook') ? 'on' : '' %>">Gradebook</a>
-      <a href="/admin/emails" class="<%= path.startsWith('/admin/emails') ? 'on' : '' %>">Emails</a>
-    <% } else if (user.role === 'ta') { %>
-      <a href="/ta" class="on">My reviews</a>
-    <% } else { %>
-      <a href="/student" class="on">My code reviews</a>
+    <% if (course) { %>
+      <% if (courseRole === 'instructor') { %>
+        <% const on = (p) => (path === p || path.startsWith(p + '/')) ? 'on' : ''; %>
+        <a href="<%= cbase %>/manage" class="<%= path === cbase + '/manage' ? 'on' : on(cbase + '/manage/rounds') %>">Rounds</a>
+        <a href="<%= cbase %>/ta" class="<%= on(cbase + '/ta') %>">My reviews</a>
+        <a href="<%= cbase %>/manage/roster" class="<%= on(cbase + '/manage/roster') %>">Roster</a>
+        <a href="<%= cbase %>/manage/gradebook" class="<%= on(cbase + '/manage/gradebook') %>">Gradebook</a>
+        <a href="<%= cbase %>/manage/settings" class="<%= on(cbase + '/manage/settings') %>">Settings</a>
+      <% } else if (courseRole === 'ta') { %>
+        <a href="<%= cbase %>/ta" class="on">My reviews</a>
+      <% } else { %>
+        <a href="<%= cbase %>/student" class="on">My code reviews</a>
+      <% } %>
     <% } %>
-    <span class="who"><%= user.name %> · <%= user.role %></span>
+    <span class="who">
+      <a href="/">All classes</a>
+      <% if (user.site_role === 'admin') { %> · <a href="/site/professors">Site admin</a><% } %>
+      · <%= user.name %>
+    </span>
     <form method="post" action="/logout" class="inline"><%- csrfField() %><button class="link">Log out</button></form>
   </nav>
   <% } %>

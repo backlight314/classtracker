@@ -1,7 +1,7 @@
 <%- include('partials/header') %>
-<h1>My code reviews</h1>
+<h1>My code reviews <span class="muted small"><%= course.name %></span></h1>
 <% if (!rounds.length) { %>
-  <div class="card"><p>You haven't been selected for any code review yet. You'll get an email when you are.</p></div>
+  <div class="card"><p>You haven't been selected for a code review in <%= course.name %> yet. You'll get an email when you are.</p></div>
 <% } %>
 <% for (const r of rounds) { %>
 <section class="card">
@@ -10,7 +10,7 @@
   <% if (!r.booking_id) { %>
     <% if (r.booking_deadline > now) { %>
       <p><span class="tag warn">Not booked</span> Book before <strong><%= fmt(r.booking_deadline) %></strong>.</p>
-      <a class="button" href="/student/rounds/<%= r.id %>">Choose a time</a>
+      <a class="button" href="<%= cbase %>/student/rounds/<%= r.id %>">Choose a time</a>
     <% } else { %>
       <p><span class="tag bad">Missed</span> Booking closed <%= fmt(r.booking_deadline) %>. Contact your TA.</p>
     <% } %>
@@ -24,8 +24,8 @@
     <p><span class="tag pending">Booked</span> <strong><%= fmt(r.start_at) %>–<%= fmtTime(r.end_at) %></strong> with <%= r.ta_name %><%= r.location ? ' · ' + r.location : '' %></p>
     <% if (now < r.cancel_until) { %>
       <div class="row">
-        <a class="button secondary" href="/student/rounds/<%= r.id %>">Reschedule</a>
-        <form method="post" action="/student/bookings/<%= r.booking_id %>/cancel" class="inline" onsubmit="return confirm('Cancel this booking? You will still need to book another slot.')">
+        <a class="button secondary" href="<%= cbase %>/student/rounds/<%= r.id %>">Reschedule</a>
+        <form method="post" action="<%= cbase %>/student/bookings/<%= r.booking_id %>/cancel" class="inline" onsubmit="return confirm('Cancel this booking? You will still need to book another slot.')">
           <%- csrfField() %><button class="secondary danger">Cancel</button>
         </form>
       </div>

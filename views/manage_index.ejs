@@ -1,5 +1,8 @@
 <%- include('partials/header') %>
-<h1>Code review rounds</h1>
+<h1><%= course.name %><% if (course.term) { %> <span class="muted small"><%= course.term %></span><% } %></h1>
+<% if (!counts.students || !counts.tas) { %>
+<div class="flash error">This class has <%= counts.students || 0 %> student(s) and <%= counts.tas || 0 %> TA(s). <a href="<%= cbase %>/manage/roster">Add people to the roster →</a></div>
+<% } %>
 <div class="grid2">
 <section class="card">
   <h2>Rounds</h2>
@@ -8,7 +11,7 @@
     <tr><th>Round</th><th>Booking closes</th><th>Booked</th><th>Done</th><th>Slots</th></tr>
     <% for (const r of rounds) { %>
     <tr>
-      <td><a href="/admin/rounds/<%= r.id %>"><%= r.name %></a></td>
+      <td><a href="<%= cbase %>/manage/rounds/<%= r.id %>"><%= r.name %></a></td>
       <td><%= fmt(r.booking_deadline) %><% if (r.booking_deadline < now) { %> <span class="tag">closed</span><% } %></td>
       <td><%= r.booked %>/<%= r.selected %></td>
       <td><%= r.completed %></td>
@@ -20,7 +23,7 @@
 </section>
 <section class="card">
   <h2>New round</h2>
-  <form method="post" action="/admin/rounds" class="stack">
+  <form method="post" action="<%= cbase %>/manage/rounds" class="stack">
     <%- csrfField() %>
     <label>Name <input name="name" placeholder="Code Review 3 – Linked lists" required></label>
     <label>Instructions for students <textarea name="description" rows="2" placeholder="Bring your laptop with the repo open…"></textarea></label>
