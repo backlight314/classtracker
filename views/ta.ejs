@@ -4,7 +4,7 @@
 <nav class="tabs">
   <% for (const r of rounds) { %><a href="/ta?round=<%= r.id %>" class="<%= r.id === selectedRound ? 'on' : '' %>"><%= r.name %></a><% } %>
 </nav>
-<% const r = rounds.find(x => x.id === selectedRound) || rounds[0]; %>
+<% const r = current; %>
 <p class="muted">Booking closes <%= fmt(r.booking_deadline) %> · <%= r.slot_minutes %>-min slots</p>
 <div class="grid2">
 <section class="card">

@@ -8,10 +8,9 @@ const requireRole = (...roles) => (req, res, next) => {
   next();
 };
 
-function sendInvite(user, reset = false) {
+async function sendInvite(user, reset = false) {
   const token = crypto.randomBytes(24).toString('hex');
-  db.prepare('UPDATE users SET invite_token = ?, invite_expires = ? WHERE id = ?')
-    .run(token, Date.now() + 14 * 24 * 3600e3, user.id);
+  await db.run('UPDATE users SET invite_token = ?, invite_expires = ? WHERE id = ?', token, Date.now() + 14 * 24 * 3600e3, user.id);
   notify.invite(user, token, reset);
 }
 

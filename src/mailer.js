@@ -24,11 +24,11 @@ async function send(to, subject, text) {
     error = e.message;
     console.error(`[email failed] to=${to}: ${e.message}`);
   }
-  db.prepare('INSERT INTO email_log (to_addr, subject, body, status, error, created_at) VALUES (?,?,?,?,?,?)')
-    .run(to, subject, text, status, error, Date.now());
+  await db.run('INSERT INTO email_log (to_addr, subject, body, status, error, created_at) VALUES (?,?,?,?,?,?)',
+    to, subject, text, status, error, Date.now());
 }
 
 // Fire and forget so page requests never wait on SMTP.
-const queue = (to, subject, text) => { send(to, subject, text).catch(() => {}); };
+const queue = (to, subject, text) => { send(to, subject, text).catch((e) => console.error('email log failed', e)); };
 
 module.exports = { send, queue, configured: !!transport };

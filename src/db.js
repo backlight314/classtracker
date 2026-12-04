@@ -1,15 +1,20 @@
-const Database = require('better-sqlite3');
+// Database access. Uses libSQL: a local SQLite file in development, Turso in production.
+//   DATABASE_URL=libsql://<db>.turso.io  DATABASE_AUTH_TOKEN=...   -> Turso
+//   (unset)                                                       -> file:data/classtracker.db
 const path = require('path');
 const fs = require('fs');
+const { createClient } = require('@libsql/client');
 
-const file = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'classtracker.db');
-fs.mkdirSync(path.dirname(file), { recursive: true });
+let url = process.env.DATABASE_URL;
+if (!url) {
+  if (process.env.RENDER) console.warn('WARNING: DATABASE_URL is not set. Render\'s disk is wiped on every deploy/restart, so data WILL be lost. Set DATABASE_URL + DATABASE_AUTH_TOKEN (Turso).');
+  const file = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'classtracker.db');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  url = `file:${file}`;
+}
+const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
 
-const db = new Database(file);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
-
-db.exec(`
+const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY,
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -83,6 +88,12 @@ CREATE TABLE IF NOT EXISTS reminders (
   PRIMARY KEY (round_id, student_id, kind)
 );
 
+CREATE TABLE IF NOT EXISTS sessions (
+  sid TEXT PRIMARY KEY,
+  sess TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS email_log (
   id INTEGER PRIMARY KEY,
   to_addr TEXT NOT NULL,
@@ -92,10 +103,26 @@ CREATE TABLE IF NOT EXISTS email_log (
   error TEXT,
   created_at INTEGER NOT NULL
 );
-`);
+`;
 
-db.logEvent = (roundId, actorId, studentId, kind, detail) =>
-  db.prepare('INSERT INTO events (round_id, actor_id, student_id, kind, detail, created_at) VALUES (?,?,?,?,?,?)')
-    .run(roundId, actorId, studentId, kind, detail || null, Date.now());
+const args = (a) => a.map((v) => (v === undefined ? null : typeof v === 'boolean' ? Number(v) : v));
+const toObjects = (rs) => rs.rows.map((r) => Object.fromEntries(rs.columns.map((c, i) => [c, typeof r[i] === 'bigint' ? Number(r[i]) : r[i]])));
+const toRun = (rs) => ({ changes: rs.rowsAffected, lastInsertRowid: rs.lastInsertRowid == null ? null : Number(rs.lastInsertRowid) });
+
+const db = {
+  url,
+  init: () => client.executeMultiple(SCHEMA),
+  all: async (sql, ...a) => toObjects(await client.execute({ sql, args: args(a) })),
+  get: async (sql, ...a) => toObjects(await client.execute({ sql, args: args(a) }))[0],
+  run: async (sql, ...a) => toRun(await client.execute({ sql, args: args(a) })),
+  // Runs several statements atomically: [[sql, ...args], ...]
+  batch: async (stmts) => (await client.batch(stmts.map(([sql, ...a]) => ({ sql, args: args(a) })), 'write')).map(toRun),
+  logEvent: (roundId, actorId, studentId, kind, detail) =>
+    db.run('INSERT INTO events (round_id, actor_id, student_id, kind, detail, created_at) VALUES (?,?,?,?,?,?)',
+      roundId, actorId, studentId, kind, detail || null, Date.now()),
+};
+
+const isConstraint = (e) => String(e?.code || '').startsWith('SQLITE_CONSTRAINT') || /constraint failed/i.test(e?.message || '');
 
 module.exports = db;
+module.exports.isConstraint = isConstraint;

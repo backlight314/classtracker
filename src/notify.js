@@ -6,7 +6,7 @@ const { fmt, baseUrl } = require('./util');
 const sig = '\n\n— ClassTracker';
 
 function bookingInfo(bookingId) {
-  return db.prepare(`
+  return db.get(`
     SELECT b.*, s.start_at, s.end_at, s.location, r.name AS round_name, r.cancel_cutoff_hours,
            st.name AS student_name, st.email AS student_email, ta.name AS ta_name, ta.email AS ta_email
     FROM bookings b
@@ -14,7 +14,7 @@ function bookingInfo(bookingId) {
     JOIN rounds r ON r.id = b.round_id
     JOIN users st ON st.id = b.student_id
     JOIN users ta ON ta.id = s.ta_id
-    WHERE b.id = ?`).get(bookingId);
+    WHERE b.id = ?`, bookingId);
 }
 
 const when = (i) => `${fmt(i.start_at)} – ${fmt(i.end_at).split(', ').pop()}${i.location ? ` @ ${i.location}` : ''}`;
