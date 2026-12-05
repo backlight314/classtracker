@@ -4,15 +4,18 @@ const bcrypt = require('bcryptjs');
 const db = require('../db');
 const google = require('../google');
 const { sendReset } = require('../auth');
+const { findByJoinCode } = require('../join');
 
 const userCount = async () => (await db.get('SELECT COUNT(*) AS c FROM users')).c;
 
+// Logs in, then finishes a pending class join link if there was one.
 function login(req, res, userId) {
+  const pendingJoin = req.session.pendingJoin;
   req.session.regenerate(async (err) => {
     if (err) return res.status(500).send('Session error');
     await db.run('UPDATE users SET last_login_at = ? WHERE id = ?', Date.now(), userId);
     req.session.userId = userId;
-    res.redirect('/');
+    res.redirect(pendingJoin ? `/join/${pendingJoin}` : '/');
   });
 }
 
@@ -74,7 +77,17 @@ router.get('/auth/google/callback', async (req, res) => {
     const r = await db.run("INSERT INTO users (email, name, site_role, created_at) VALUES (?,?, 'admin', ?)", profile.email, profile.name, Date.now());
     u = { id: r.lastInsertRowid };
   }
-  if (!u) return fail(`${profile.email} isn't on any class roster yet. Ask your professor or TA to add this exact email.`);
+  if (!u && req.session.pendingJoin) {
+    // Joining through a class link: create the account; /join decides whether they may join.
+    const course = await findByJoinCode(req.session.pendingJoin);
+    if (course && !course.join_roster_only) {
+      const r = await db.run('INSERT INTO users (email, name, created_at) VALUES (?,?,?)', profile.email, profile.name, Date.now());
+      u = { id: r.lastInsertRowid };
+    } else if (course) {
+      return fail(`${profile.email} isn't on the ${course.name} roster. Make sure you signed in with the email your instructor has, or ask them to add it.`);
+    }
+  }
+  if (!u) return fail(`${profile.email} isn't on any class roster yet. Use your class's join link, or ask your professor or TA to add this exact email.`);
   login(req, res, u.id);
 });
 
@@ -107,3 +120,4 @@ router.post('/invite/:token', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.login = login;

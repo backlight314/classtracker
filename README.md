@@ -26,6 +26,9 @@ People in several classes switch between them from the dropdown in the header.
 ### Emails sent
 Added to a class · selected for a round · booking confirmation (student + TA) · cancellation (student + TA) · reminder to book (72h/24h before the deadline) · reminder of an upcoming review (24h before, student + TA) · score and feedback posted · no-show. Subjects start with the class name, for example `[CS 101] Booked: …`.
 
+### Join links
+Each class can have a student link and a TA link (`/join/<code>`). Opening one and signing in adds you to the class with that role. Someone already in the class keeps their existing role. Set `ALLOWED_EMAIL_DOMAINS` so only school accounts can join. Without Google sign-in, people joining by link create a password account, and their email isn't verified, so set up Google sign-in before posting a link to a large class.
+
 ### Sign-in
 - **Sign in with Google** (recommended): no passwords. The app lets someone in only if their Google email is on a class roster. Set `ALLOWED_EMAIL_DOMAINS=school.edu` to allow school accounts only.
 - **Password login** always works as a fallback. When Google isn't configured, new people get a set-password link by email.
@@ -41,7 +44,9 @@ npm start
 Open http://localhost:3000. The first visit asks you to create the site admin account. Then:
 
 1. **New class:** enter a name and term. Repeat for each class.
-2. In the class, open **Roster** and paste `email, name, role` lines (role = `student` / `ta` / `instructor`). Everyone gets an email.
+2. Add people to the class in one of two ways:
+   - **Join link (easiest for big classes):** on **Roster**, click **Create student link** and post it in Google Classroom, Ed or CourseWorks. Students open it, sign in and are added. No emails are needed. There's a separate **TA link** too. Click **New link** if a link leaks, or tick **"Only let in people already on the roster"** to accept only emails you've uploaded.
+   - **Upload:** paste `email, name, role` lines (role = `student` / `ta` / `instructor`) and optionally email everyone.
 3. **Rounds → New round:** set the name, booking deadline, slot length and cancel cutoff.
 4. On the round page, **select students** (checkboxes or "randomly pick N", which favours students with the fewest past reviews in that class). Then click **Email selected students**.
 5. TAs open **My reviews** and add availability.

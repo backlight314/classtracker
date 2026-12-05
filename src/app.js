@@ -70,6 +70,7 @@ app.use(async (req, res, next) => {
 });
 
 app.use(require('./routes/auth'));
+app.use(require('./routes/join'));
 app.use(require('./routes/courses'));
 app.use('/c/:cid/manage', require('./routes/manage'));
 app.use('/c/:cid/ta', require('./routes/ta'));

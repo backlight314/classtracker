@@ -1,0 +1,35 @@
+<%- include('partials/header') %>
+<div class="card narrow">
+  <h1>Join <%= joinCourse.name %></h1>
+  <p class="muted"><%= joinCourse.term ? joinCourse.term + ' · ' : '' %>You'll join as <strong><%= joinCourse.joinRole === 'ta' ? 'a TA' : 'a student' %></strong>.</p>
+  <% if (google) { %>
+    <a class="button google" href="/auth/google">Sign in with Google to join</a>
+    <p class="muted small">Use your school Google account.</p>
+    <details class="pwlogin"><summary class="small muted">I have a password account</summary>
+      <form method="post" action="/login" class="stack">
+        <%- csrfField() %>
+        <label>Email <input name="email" type="email" required></label>
+        <label>Password <input name="password" type="password" required></label>
+        <button class="secondary">Log in and join</button>
+      </form>
+    </details>
+  <% } else { %>
+    <h2>New here? Create an account</h2>
+    <form method="post" action="/join/<%= code %>/signup" class="stack">
+      <%- csrfField() %>
+      <label>Full name <input name="name" required></label>
+      <label>School email <input name="email" type="email" required></label>
+      <label>Password <input name="password" type="password" minlength="8" required></label>
+      <button>Create account and join</button>
+    </form>
+    <details class="pwlogin"><summary class="small muted">Already have an account? Log in</summary>
+      <form method="post" action="/login" class="stack">
+        <%- csrfField() %>
+        <label>Email <input name="email" type="email" required></label>
+        <label>Password <input name="password" type="password" required></label>
+        <button class="secondary">Log in and join</button>
+      </form>
+    </details>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

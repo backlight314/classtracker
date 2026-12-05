@@ -3,7 +3,8 @@ const router = require('express').Router({ mergeParams: true });
 const db = require('../db');
 const notify = require('../notify');
 const { loadCourse, requireCourseRole, sendWelcome } = require('../auth');
-const { parseLocal, toInput } = require('../util');
+const { parseLocal, toInput, baseUrl } = require('../util');
+const { newCode } = require('../join');
 
 router.use(loadCourse, requireCourseRole('instructor'));
 
@@ -169,7 +170,23 @@ router.get('/roster', async (req, res) => {
     SELECT u.id, u.name, u.email, m.role, (u.last_login_at IS NOT NULL OR u.password_hash IS NOT NULL) AS joined
     FROM course_members m JOIN users u ON u.id = m.user_id WHERE m.course_id = ?
     ORDER BY CASE m.role WHEN 'instructor' THEN 0 WHEN 'ta' THEN 1 ELSE 2 END, u.name`, req.course.id);
-  res.render('manage_roster', { title: `Roster · ${req.course.name}`, members, googleOn: require('../google').enabled() });
+  const google = require('../google');
+  res.render('manage_roster', {
+    title: `Roster · ${req.course.name}`, members, googleOn: google.enabled(), domains: google.allowedDomains(),
+    studentLink: req.course.join_code ? `${baseUrl()}/join/${req.course.join_code}` : null,
+    taLink: req.course.ta_join_code ? `${baseUrl()}/join/${req.course.ta_join_code}` : null,
+  });
+});
+
+// Join links: turn on / reset / turn off, separately for students and TAs.
+router.post('/join-links', async (req, res) => {
+  const col = req.body.which === 'ta' ? 'ta_join_code' : 'join_code';
+  const { action } = req.body;
+  if (action === 'on' || action === 'reset') await db.run(`UPDATE courses SET ${col} = ? WHERE id = ?`, newCode(), req.course.id);
+  else if (action === 'off') await db.run(`UPDATE courses SET ${col} = NULL WHERE id = ?`, req.course.id);
+  else if (action === 'roster_only') await db.run('UPDATE courses SET join_roster_only = ? WHERE id = ?', req.body.value === '1' ? 1 : 0, req.course.id);
+  req.flash('ok', { on: 'Join link created.', reset: 'New link created. The old link no longer works.', off: 'Join link turned off.', roster_only: 'Saved.' }[action] || 'Saved.');
+  res.redirect(`${base(req)}/roster`);
 });
 
 const ROLE_ALIASES = { student: 'student', s: 'student', ta: 'ta', 'teaching assistant': 'ta', instructor: 'instructor', professor: 'instructor', prof: 'instructor' };

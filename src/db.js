@@ -138,6 +138,14 @@ const db = {
     const old = await client.execute("SELECT 1 FROM pragma_table_info('users') WHERE name = 'role'");
     if (old.rows.length) throw new Error('This database uses the old single-class layout. Delete data/classtracker.db (or create a fresh Turso database) and restart.');
     await client.executeMultiple(SCHEMA);
+    // Migrations for databases created by earlier versions.
+    const cols = (await client.execute("SELECT name FROM pragma_table_info('courses')")).rows.map((r) => r[0]);
+    for (const [col, type] of [['join_code', 'TEXT'], ['ta_join_code', 'TEXT'], ['join_roster_only', 'INTEGER NOT NULL DEFAULT 0']]) {
+      if (!cols.includes(col)) await client.execute(`ALTER TABLE courses ADD COLUMN ${col} ${type}`);
+    }
+    await client.executeMultiple(`
+      CREATE UNIQUE INDEX IF NOT EXISTS courses_join_code ON courses(join_code);
+      CREATE UNIQUE INDEX IF NOT EXISTS courses_ta_join_code ON courses(ta_join_code);`);
   },
   all: async (sql, ...a) => toObjects(await client.execute({ sql, args: args(a) })),
   get: async (sql, ...a) => toObjects(await client.execute({ sql, args: args(a) }))[0],

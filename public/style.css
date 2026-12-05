@@ -82,3 +82,5 @@ code { background:#eef0f3; padding:0 .3em; border-radius:4px; }
 .button.google:hover { background:#f8fafc; filter:none; }
 .pwlogin { margin-top:1rem; }
 .pwlogin form { margin-top:.7rem; }
+.joinlink { border:1px solid var(--line); border-radius:8px; padding:.6rem .8rem; margin-bottom:.7rem; display:flex; flex-direction:column; gap:.4rem; }
+.linkbox { flex:1; min-width:0; font:13px ui-monospace, monospace; background:#f8fafc; }
