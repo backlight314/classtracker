@@ -52,9 +52,9 @@ Other professors: the site admin adds them under **Site admin → Add a professo
 Between semesters: open the class's **Settings** and archive it. Scores stay viewable, but booking and reminders stop. Then create a new class for the next term.
 
 ### Email setup
-Any SMTP server works, for example a Gmail app password (`smtp.gmail.com`, port 465, `SMTP_SECURE=true`), SendGrid, Mailgun or your school's SMTP. Without `SMTP_HOST`, emails are not sent. They are recorded under **Admin → Emails** so you can test everything locally.
+Set `BREVO_API_KEY`, or any SMTP server (`SMTP_*`). With neither, emails are not sent. They are recorded under **Site admin → Email log** so you can test everything locally. Failed sends show the error there too.
 
-## Deploy for free (Render + Turso + cron-job.org + Gmail)
+## Deploy for free (Render + Turso + Brevo + cron-job.org)
 
 Total cost: $0. The site sleeps after about 15 minutes with no visitors. The first visit after that takes 30–60 seconds, and then it's fast. The reminder scheduler below also keeps it awake.
 
@@ -64,10 +64,16 @@ Total cost: $0. The site sleeps after about 15 minutes with no visitors. The fir
    - With the CLI: `turso db show classtracker --url` and `turso db tokens create classtracker`.
 3. You don't need to create any tables. The app creates them on first start.
 
-### 2. Email: Gmail app password (free, about 500 emails a day)
-1. Turn on 2-Step Verification for the Google account.
-2. Go to https://myaccount.google.com/apppasswords and create an app password.
-3. You'll use these settings: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=<the gmail address>`, `SMTP_PASS=<16-char app password>`, `MAIL_FROM="ClassTracker <the gmail address>"`.
+### 2. Email: Brevo (free, 300 emails a day)
+Render's free plan **blocks outgoing SMTP**, so Gmail's SMTP server can't be reached from it. Brevo sends over HTTPS instead:
+1. Sign up at https://www.brevo.com. Use the email address you want to send from, e.g. `cscodereview@gmail.com`.
+2. Go to **Senders, domains & dedicated IPs → Senders**. Make sure that address is listed and **verified**. If it isn't, add it and click the link Brevo emails you.
+3. Go to **SMTP & API → API keys → Generate a new API key**. Copy it; this is `BREVO_API_KEY`.
+4. Set `MAIL_FROM="CS Code Review <cscodereview@gmail.com>"`. The address must be the verified sender.
+
+You don't need any `SMTP_*` variables with Brevo. On a host that allows SMTP, a Gmail app password works instead: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER`, `SMTP_PASS`.
+
+Emails from a free Gmail address sent through Brevo can land in spam at first, so tell students to check spam once and mark the email "Not spam". For better delivery, verify your own domain in Brevo.
 
 ### 3. Google sign-in (free)
 1. Go to https://console.cloud.google.com, create a project, then open **APIs & Services → OAuth consent screen**. Choose **External**, fill in the app name and your email, and **publish** it. Only the basic email and profile permissions are used, so Google doesn't need to verify the app.
@@ -84,7 +90,7 @@ You can skip this step and add it later. Until then, everyone uses password logi
 3. Fill in the asked-for values:
    - `TIMEZONE`, for example `America/New_York`
    - `DATABASE_URL` and `DATABASE_AUTH_TOKEN` from Turso
-   - the `SMTP_*` and `MAIL_FROM` values from Gmail
+   - `BREVO_API_KEY` and `MAIL_FROM` from step 2
    - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ALLOWED_EMAIL_DOMAINS` from step 3
    - `BASE_URL`: you get the URL after the first deploy. Set it then and redeploy.
    - `SESSION_SECRET` and `CRON_SECRET` are generated for you.

@@ -1,6 +1,6 @@
 <%- include('partials/header') %>
 <h1>Email log</h1>
-<% if (!smtp) { %><div class="flash error">SMTP isn't configured, so emails are only logged here, not sent. Set SMTP_* in <code>.env</code> (see README).</div><% } %>
+<% if (!smtp) { %><div class="flash error">No email provider is configured, so emails are only logged here, not sent. Set <code>BREVO_API_KEY</code> (or <code>SMTP_*</code>) in the environment. See the README.</div><% } %>
 <% if (!emails.length) { %><p class="muted">No emails yet.</p><% } %>
 <% for (const e of emails) { %>
 <details class="card">

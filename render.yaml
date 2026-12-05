@@ -30,6 +30,8 @@ services:
         sync: false
       - key: ALLOWED_EMAIL_DOMAINS
         sync: false
+      - key: BREVO_API_KEY
+        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
