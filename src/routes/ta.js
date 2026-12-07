@@ -2,7 +2,7 @@ const router = require('express').Router({ mergeParams: true });
 const db = require('../db');
 const notify = require('../notify');
 const { loadCourse, requireCourseRole } = require('../auth');
-const { parseLocal, parseDates, dayKey, buildCalendar } = require('../util');
+const { parseLocal, parseDates, dayKey, buildCalendar, toInput, DAY_START, DAY_END } = require('../util');
 
 const COLORS = ['#2f5be7', '#16a34a', '#db2777', '#ea580c', '#7c3aed', '#0891b2', '#ca8a04', '#dc2626'];
 
@@ -26,35 +26,58 @@ router.get('/', async (req, res) => {
     const tas = [...new Map(all.map((s) => [s.ta_id, s.ta_name])).entries()];
     const color = (id) => COLORS[tas.findIndex(([t]) => t === id) % COLORS.length];
     r.dates = parseDates(r.review_dates);
+    // No review dates set: show the next 7 days so TAs have somewhere to click.
+    if (!r.dates.length) for (let i = 0; i < 7; i++) r.dates.push(toInput(Date.now() + i * 864e5).slice(0, 10));
     r.legend = tas.map(([id, name]) => ({ name, color: color(id) }));
     r.cal = buildCalendar(all.map((s) => ({ ...s, booked: !!s.booking_id, mine: s.ta_id === req.user.id, color: color(s.ta_id) })), r.dates);
   }
   res.render('ta', { title: `My reviews · ${req.course.name}`, rounds, selectedRound: r?.id, current: r || null });
 });
 
-// Turn an availability block into slots of the round's length, skipping overlaps.
-router.post('/availability', async (req, res) => {
-  const round = await db.get('SELECT * FROM rounds WHERE id = ? AND course_id = ?', req.body.round_id, req.course.id);
-  const { date, start, end } = req.body;
-  const from = parseLocal(`${date}T${start}`), to = parseLocal(`${date}T${end}`);
+// Turn availability blocks [{date, start, end}] ("HH:MM") into slots of the round's length, skipping overlaps.
+async function addBlocks(req, res, round, blocks) {
   const back = `${base(req)}?round=${round?.id || ''}`;
-  if (!round || !from || !to || to <= from) { req.flash('error', 'Pick a round, a date and an end time after the start time.'); return res.redirect(back); }
+  if (!round || !blocks.length) { req.flash('error', 'Pick some times first.'); return res.redirect(back); }
   const dates = parseDates(round.review_dates);
-  if (dates.length && !dates.includes(date)) { req.flash('error', 'Pick one of the review dates your instructor set.'); return res.redirect(back); }
-  if (from < Date.now()) { req.flash('error', 'That time is in the past.'); return res.redirect(back); }
-
-  const len = round.slot_minutes * 60e3;
-  const existing = await db.all('SELECT start_at, end_at FROM slots WHERE ta_id = ? AND start_at < ? AND end_at > ?', req.user.id, to, from);
+  const len = round.slot_minutes * 60e3, location = (req.body.location || '').trim() || null;
   const inserts = [];
   let skipped = 0;
-  for (let t = from; t + len <= to; t += len) {
-    if (existing.some((e) => e.start_at < t + len && e.end_at > t)) { skipped++; continue; }
-    inserts.push(['INSERT INTO slots (round_id, ta_id, start_at, end_at, location) VALUES (?,?,?,?,?)',
-      round.id, req.user.id, t, t + len, (req.body.location || '').trim() || null]);
+  for (const { date, start, end } of blocks) {
+    const from = parseLocal(`${date}T${start}`), to = parseLocal(`${date}T${end}`);
+    if (!from || !to || to <= from) { req.flash('error', 'Pick a date and an end time after the start time.'); return res.redirect(back); }
+    if (dates.length && !dates.includes(date)) { req.flash('error', 'Pick one of the review dates your instructor set.'); return res.redirect(back); }
+    if (start < `${String(DAY_START).padStart(2, '0')}:00` || end > `${DAY_END}:00`) { req.flash('error', 'Reviews run between 9am and 9pm.'); return res.redirect(back); }
+    if (from < Date.now()) { req.flash('error', 'That time is in the past.'); return res.redirect(back); }
+    const existing = await db.all('SELECT start_at, end_at FROM slots WHERE ta_id = ? AND start_at < ? AND end_at > ?', req.user.id, to, from);
+    for (let t = from; t + len <= to; t += len) {
+      if (existing.some((e) => e.start_at < t + len && e.end_at > t)) { skipped++; continue; }
+      inserts.push(['INSERT INTO slots (round_id, ta_id, start_at, end_at, location) VALUES (?,?,?,?,?)', round.id, req.user.id, t, t + len, location]);
+    }
   }
   if (inserts.length) await db.batch(inserts);
-  req.flash(inserts.length ? 'ok' : 'error', `Added ${inserts.length} slot(s) of ${round.slot_minutes} min${skipped ? `, skipped ${skipped} that overlapped existing slots` : ''}.`);
+  req.flash(inserts.length ? 'ok' : 'error', `Added ${inserts.length} slot(s) of ${round.slot_minutes} min${skipped ? `, skipped ${skipped} that overlapped your existing slots` : ''}.`);
   res.redirect(back);
+}
+
+const getRound = (req) => db.get('SELECT * FROM rounds WHERE id = ? AND course_id = ?', req.body.round_id, req.course.id);
+
+router.post('/availability', async (req, res) => {
+  const { date, start, end } = req.body;
+  addBlocks(req, res, await getRound(req), [{ date, start, end }]);
+});
+
+// Clicked 30-minute cells ("YYYY-MM-DD HH:MM,...") -> merged into continuous blocks.
+router.post('/availability/cells', async (req, res) => {
+  const cells = [...new Set(String(req.body.cells || '').split(',').filter((c) => /^\d{4}-\d{2}-\d{2} \d{2}:(00|30)$/.test(c)))].sort();
+  const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const blocks = [];
+  for (const c of cells) {
+    const [date, t] = c.split(' '), m = +t.slice(0, 2) * 60 + +t.slice(3);
+    const last = blocks[blocks.length - 1];
+    if (last && last.date === date && last.endMin === m) { last.endMin = m + 30; last.end = hm(m + 30); }
+    else blocks.push({ date, start: t, end: hm(m + 30), endMin: m + 30 });
+  }
+  addBlocks(req, res, await getRound(req), blocks);
 });
 
 router.post('/slots/:id/delete', async (req, res) => {

@@ -93,6 +93,12 @@ code { background:#eef0f3; padding:0 .3em; border-radius:4px; }
 .cal-line { position:absolute; left:0; right:0; border-top:1px solid #eef0f3; }
 .cal-ev { position:absolute; overflow:hidden; border-radius:5px; font-size:.75rem; line-height:1.2; padding:2px 4px; background:color-mix(in srgb, var(--c, #2f5be7) 18%, #fff); border-left:3px solid var(--c, #2f5be7); color:#111827; }
 .cal-ev.booked { background:repeating-linear-gradient(45deg, color-mix(in srgb, var(--c) 22%, #fff) 0 6px, color-mix(in srgb, var(--c) 10%, #fff) 6px 12px); }
+.cal-cell { position:absolute; left:0; right:0; cursor:pointer; border-top:1px dashed #f3f4f6; user-select:none; }
+.cal-cell:hover { background:#eef2ff; }
+.cal-cell.sel { background:#c7d2fe; }
+.cal.ta .cal-ev { pointer-events:none; }
+.cal.ta .cal-ev[data-remove] { pointer-events:auto; cursor:pointer; }
+.cal.ta .cal-ev[data-remove]:hover { outline:2px solid var(--bad); }
 .cal-ev.mine { box-shadow:inset 0 0 0 1px var(--c); }
 .cal-ev.open { padding:0; border:0; background:none; }
 .cal-ev.open button { width:100%; height:100%; padding:2px 4px; font-size:.75rem; font-weight:400; text-align:left; background:#dcfce7; color:#14532d; border:1px solid #86efac; border-radius:5px; overflow:hidden; }
@@ -102,3 +108,4 @@ code { background:#eef0f3; padding:0 .3em; border-radius:4px; }
 .datechips { display:flex; gap:.4rem; flex-wrap:wrap; }
 .datechips span { background:#e0e7ff; border-radius:99px; padding:.15rem .6rem; font-size:.85rem; }
 .datechips button { background:none; border:0; color:#6b7280; padding:0 0 0 .3rem; font-size:.85rem; }
+.savebar { margin-top:.7rem; }

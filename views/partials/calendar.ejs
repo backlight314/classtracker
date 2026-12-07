@@ -1,7 +1,7 @@
 <%# locals: cal = { days, startHour, endHour }, mode = 'ta' | 'student', round %>
 <% const PX = 1.1, top0 = cal.startHour * 60, h = (cal.endHour - cal.startHour) * 60 * PX; %>
 <% if (!cal.days.length) { %><p class="muted">Nothing on the calendar yet.</p><% } else { %>
-<div class="cal">
+<div class="cal <%= mode %>">
   <div class="cal-times" style="height:<%= h %>px">
     <% for (let hr = cal.startHour; hr < cal.endHour; hr++) { %><div style="top:<%= (hr * 60 - top0) * PX %>px"><%= (hr % 12 || 12) + (hr < 12 ? 'am' : 'pm') %></div><% } %>
   </div>
@@ -10,6 +10,9 @@
     <div class="cal-head"><%= d.label %></div>
     <div class="cal-body" style="height:<%= h %>px">
       <% for (let hr = cal.startHour; hr < cal.endHour; hr++) { %><div class="cal-line" style="top:<%= (hr * 60 - top0) * PX %>px"></div><% } %>
+      <% if (mode === 'ta') { for (let m = top0; m < cal.endHour * 60; m += 30) { const hm = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); %>
+        <div class="cal-cell" data-cell="<%= d.key %> <%= hm %>" style="top:<%= (m - top0) * PX %>px;height:<%= 30 * PX %>px"></div>
+      <% } } %>
       <% for (const it of d.items) { const style = `top:${(it.top - top0) * PX}px;height:${(it.bottom - it.top) * PX - 2}px;left:${it.lane / it.lanes * 100}%;width:calc(${100 / it.lanes}% - 3px)`; %>
         <% if (mode === 'student') { %>
           <form method="post" action="<%= cbase %>/student/rounds/<%= round.id %>/book" class="cal-ev open" style="<%= style %>"
@@ -18,7 +21,7 @@
             <button title="<%= fmtTime(it.start_at) %>–<%= fmtTime(it.end_at) %> · <%= it.ta_name %><%= it.location ? ' · ' + it.location : '' %>"><strong><%= fmtTime(it.start_at) %></strong> <%= it.ta_name %></button>
           </form>
         <% } else { %>
-          <div class="cal-ev <%= it.booked ? 'booked' : '' %> <%= it.mine ? 'mine' : '' %>" style="<%= style %>;--c:<%= it.color %>"
+          <div class="cal-ev <%= it.booked ? 'booked' : '' %> <%= it.mine ? 'mine' : '' %>" <% if (it.mine && !it.booked) { %>data-remove="<%= it.id %>"<% } %> style="<%= style %>;--c:<%= it.color %>"
             title="<%= fmtTime(it.start_at) %>–<%= fmtTime(it.end_at) %> · <%= it.ta_name %><%= it.booked ? ' · booked' + (it.student_name ? ': ' + it.student_name : '') : ' · open' %><%= it.location ? ' · ' + it.location : '' %>">
             <strong><%= fmtTime(it.start_at) %></strong> <%= it.ta_name %><%= it.booked ? ' · booked' : '' %>
           </div>

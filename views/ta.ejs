@@ -8,10 +8,37 @@
 <p class="muted">Booking closes <%= fmt(r.booking_deadline) %> · <%= r.slot_minutes %>-min slots</p>
 <section class="card">
   <h2>Team calendar</h2>
-  <p class="muted small">Everyone's availability for this round. Striped blocks are booked. Hover a block for details.</p>
+  <p class="muted small">Everyone's availability for this round, 9am–9pm. <strong>Click or drag over empty 30-minute blocks to add your availability</strong>, then click Save. Click one of your own open blocks to remove it. Striped blocks are booked.</p>
   <div class="legend"><% for (const l of r.legend) { %><span style="--c:<%= l.color %>"><%= l.name %></span><% } %></div>
   <%- include('partials/calendar', { cal: r.cal, mode: 'ta', round: r }) %>
+  <form method="post" action="<%= cbase %>/ta/availability/cells" class="row savebar" id="cellform">
+    <%- csrfField() %>
+    <input type="hidden" name="round_id" value="<%= r.id %>">
+    <input type="hidden" name="cells">
+    <input name="location" placeholder="Location / meeting link (optional)" style="flex:1;min-width:220px">
+    <button id="cellsave" disabled>Save availability</button>
+    <button type="button" class="secondary" id="cellclear">Clear</button>
+  </form>
+  <form method="post" id="removeform" style="display:none"><%- csrfField() %></form>
 </section>
+<script>
+(() => {
+  const form = document.getElementById('cellform'), save = document.getElementById('cellsave'), sel = new Set();
+  let dragging = false, adding = true;
+  const sync = () => { form.cells.value = [...sel].join(','); save.disabled = !sel.size; save.textContent = sel.size ? `Save availability (${sel.size * 30} min)` : 'Save availability'; };
+  const set = (el) => { const c = el.dataset.cell; if (adding) sel.add(c); else sel.delete(c); el.classList.toggle('sel', adding); sync(); };
+  document.querySelectorAll('.cal-cell').forEach((el) => {
+    el.addEventListener('mousedown', (e) => { e.preventDefault(); dragging = true; adding = !sel.has(el.dataset.cell); set(el); });
+    el.addEventListener('mouseenter', () => dragging && set(el));
+  });
+  document.addEventListener('mouseup', () => { dragging = false; });
+  document.getElementById('cellclear').onclick = () => { sel.clear(); document.querySelectorAll('.cal-cell.sel').forEach((x) => x.classList.remove('sel')); sync(); };
+  document.querySelectorAll('[data-remove]').forEach((el) => el.addEventListener('click', () => {
+    if (!confirm('Remove this open slot?')) return;
+    const f = document.getElementById('removeform'); f.action = '<%= cbase %>/ta/slots/' + el.dataset.remove + '/delete'; f.submit();
+  }));
+})();
+</script>
 <div class="grid2">
 <section class="card">
   <h2>My slots</h2>
@@ -55,8 +82,8 @@
   <% } %>
 </section>
 <section class="card">
-  <h2>Add availability</h2>
-  <p class="muted small">Enter a block of time and it's split into <%= r.slot_minutes %>-minute slots. Overlaps with your existing slots are skipped.</p>
+  <h2>Type in a time range</h2>
+  <p class="muted small">Or enter a block between 9am and 9pm and it's split into <%= r.slot_minutes %>-minute slots. Overlaps with your existing slots are skipped.</p>
   <form method="post" action="<%= cbase %>/ta/availability" class="stack">
     <%- csrfField() %>
     <input type="hidden" name="round_id" value="<%= r.id %>">
@@ -66,8 +93,8 @@
     <label>Date <input type="date" name="date" required></label>
     <% } %>
     <div class="row">
-      <label>From <input type="time" name="start" required></label>
-      <label>To <input type="time" name="end" required></label>
+      <label>From <input type="time" name="start" min="09:00" max="21:00" step="1800" required></label>
+      <label>To <input type="time" name="end" min="09:00" max="21:00" step="1800" required></label>
     </div>
     <label>Location / meeting link <input name="location" placeholder="Room 204 or https://zoom.us/j/…"></label>
     <button>Add slots</button>

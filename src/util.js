@@ -25,6 +25,8 @@ const dayKey = (ms) => toInput(ms).slice(0, 10);
 const minOfDay = (ms) => { const s = toInput(ms); return +s.slice(11, 13) * 60 + +s.slice(14, 16); };
 const parseDates = (s) => [...new Set(String(s || '').split(/[\s,]+/).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && parseLocal(`${d}T00:00`)))].sort();
 
+const DAY_START = 9, DAY_END = 21;
+
 // Lay out timed items in a week-style grid: one column per date, overlapping items side by side.
 function buildCalendar(items, dates = []) {
   const keys = new Set(dates);
@@ -46,11 +48,14 @@ function buildCalendar(items, dates = []) {
     return { key, label: new Date(`${key}T12:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), items: list };
   });
   const all = days.flatMap((d) => d.items);
-  const startHour = all.length ? Math.min(9, Math.floor(Math.min(...all.map((x) => x.top)) / 60)) : 9;
-  const endHour = all.length ? Math.max(17, Math.ceil(Math.max(...all.map((x) => x.bottom)) / 60)) : 17;
+  // Reviews run 9am–9pm; widen only if an older slot falls outside that.
+  const startHour = Math.min(DAY_START, ...all.map((x) => Math.floor(x.top / 60)));
+  const endHour = Math.max(DAY_END, ...all.map((x) => Math.ceil(x.bottom / 60)));
   return { days, startHour, endHour };
 }
 
 module.exports.dayKey = dayKey;
 module.exports.parseDates = parseDates;
 module.exports.buildCalendar = buildCalendar;
+module.exports.DAY_START = DAY_START;
+module.exports.DAY_END = DAY_END;
