@@ -48,6 +48,15 @@ router.post('/join/:code/signup', async (req, res) => {
   }
   const u = await db.get('SELECT * FROM users WHERE email = ?', email);
   if (u?.password_hash) { req.flash('error', 'You already have an account. Log in below and you’ll be added to the class.'); return res.redirect(back); }
+  if (u && !u.last_login_at) {
+    // Pre-added to a roster but never signed in: let them set a password and join right away,
+    // unless the account has staff access somewhere (then they must prove it's theirs by email).
+    const staff = await db.get("SELECT 1 FROM course_members WHERE user_id = ? AND role IN ('ta','instructor')", u.id);
+    if (!staff && u.site_role === 'user') {
+      await db.run('UPDATE users SET password_hash = ?, name = COALESCE(NULLIF(name, \'\'), ?) WHERE id = ?', bcrypt.hashSync(pw, 10), name, u.id);
+      return require('./auth').login(req, res, u.id);
+    }
+  }
   if (u) {
     // Account exists (e.g. on another roster) but has no password: prove it's theirs by email.
     req.session.pendingJoin = req.params.code;
