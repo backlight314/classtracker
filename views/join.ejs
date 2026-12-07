@@ -2,7 +2,7 @@
 <div class="card narrow">
   <h1>Join <%= joinCourse.name %></h1>
   <p class="muted"><%= joinCourse.term ? joinCourse.term + ' · ' : '' %>You'll join as <strong><%= joinCourse.joinRole === 'ta' ? 'a TA' : 'a student' %></strong>.</p>
-  <p class="muted small">Only Columbia (@columbia.edu) and Barnard (@barnard.edu) accounts can join.</p>
+  <% if (joinCourse.join_cu_only) { %><p class="muted small">Only Columbia (@columbia.edu) and Barnard (@barnard.edu) accounts can join.</p><% } %>
   <% if (google) { %>
     <a class="button google" href="/auth/google">Sign in with Google to join</a>
     <p class="muted small">Use your school Google account.</p>

@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const db = require('./db');
 const google = require('./google');
 
-// Join links only accept Columbia and Barnard accounts (including subdomains like cs.columbia.edu).
+// When a class turns on join_cu_only, join links only accept Columbia and Barnard accounts (including subdomains like cs.columbia.edu).
 const JOIN_DOMAINS = ['columbia.edu', 'barnard.edu'];
 const joinDomainAllowed = (email) => {
   const d = String(email || '').toLowerCase().split('@')[1] || '';
@@ -26,7 +26,7 @@ async function joinCourse(user, course) {
   if (existing) return null; // already in; never change an existing role through a link
   if (course.archived) return `${course.name} is archived and isn't accepting new members.`;
   if (course.join_roster_only) return `${user.email} isn't on the ${course.name} roster. Sign in with the email your instructor has, or ask them to add you.`;
-  if (!joinDomainAllowed(user.email)) return `Only Columbia and Barnard students can join ${course.name} with this link. Sign in with your ${JOIN_DOMAIN_TEXT} account.`;
+  if (course.join_cu_only && !joinDomainAllowed(user.email)) return `Only Columbia and Barnard students can join ${course.name} with this link. Sign in with your ${JOIN_DOMAIN_TEXT} account.`;
   if (!google.domainAllowed(user.email)) return `Please use your ${google.allowedDomains().map((d) => '@' + d).join(' or ')} account to join ${course.name}.`;
   await db.run('INSERT OR IGNORE INTO course_members (course_id, user_id, role, added_at) VALUES (?,?,?,?)', course.id, user.id, course.joinRole, Date.now());
   return null;
