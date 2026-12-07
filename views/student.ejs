@@ -1,5 +1,11 @@
 <%- include('partials/header') %>
 <h1>My code reviews <span class="muted small"><%= course.name %></span></h1>
+<% if (course.selection_instructions) { %>
+  <div class="card"><h2>How students are chosen</h2><p style="white-space:pre-wrap"><%= course.selection_instructions %></p></div>
+<% } %>
+<% for (const r of notChosen) { %>
+  <section class="card"><h2><%= r.name %></h2><p><span class="tag bad">Not selected</span> You weren't chosen for this round, so you can't book a slot.</p></section>
+<% } %>
 <% if (!rounds.length) { %>
   <div class="card"><p>You haven't been selected for a code review in <%= course.name %> yet. You'll get an email when you are.</p></div>
 <% } %>

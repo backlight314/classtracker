@@ -3,7 +3,7 @@ const router = require('express').Router({ mergeParams: true });
 const db = require('../db');
 const notify = require('../notify');
 const { loadCourse, requireCourseRole, sendWelcome } = require('../auth');
-const { parseLocal, toInput, baseUrl } = require('../util');
+const { parseLocal, toInput, baseUrl, parseDates } = require('../util');
 const { newCode } = require('../join');
 
 router.use(loadCourse, requireCourseRole('instructor'));
@@ -29,14 +29,14 @@ function readRound(body) {
   const cutoff = parseInt(body.cancel_cutoff_hours, 10);
   const minutes = parseInt(body.slot_minutes, 10);
   if (!body.name?.trim() || !deadline || !(cutoff >= 0) || !(minutes >= 5 && minutes <= 240)) return null;
-  return { name: body.name.trim(), description: (body.description || '').trim(), deadline, cutoff, minutes };
+  return { name: body.name.trim(), description: (body.description || '').trim(), deadline, cutoff, minutes, dates: parseDates(body.review_dates).join(',') || null };
 }
 
 router.post('/rounds', async (req, res) => {
   const r = readRound(req.body);
   if (!r) { req.flash('error', 'Please fill in a name, a deadline, a cutoff ≥ 0 and a slot length of 5–240 minutes.'); return res.redirect(base(req)); }
-  const out = await db.run('INSERT INTO rounds (course_id, name, description, booking_deadline, cancel_cutoff_hours, slot_minutes, created_at) VALUES (?,?,?,?,?,?,?)',
-    req.course.id, r.name, r.description, r.deadline, r.cutoff, r.minutes, Date.now());
+  const out = await db.run('INSERT INTO rounds (course_id, name, description, booking_deadline, cancel_cutoff_hours, slot_minutes, review_dates, created_at) VALUES (?,?,?,?,?,?,?,?)',
+    req.course.id, r.name, r.description, r.deadline, r.cutoff, r.minutes, r.dates, Date.now());
   req.flash('ok', 'Round created. Now select students and ask TAs to add availability.');
   res.redirect(`${base(req)}/rounds/${out.lastInsertRowid}`);
 });
@@ -79,8 +79,8 @@ router.post('/rounds/:rid/edit', async (req, res) => {
   const r = readRound(req.body);
   if (!round || !r) req.flash('error', 'Invalid values.');
   else {
-    await db.run('UPDATE rounds SET name=?, description=?, booking_deadline=?, cancel_cutoff_hours=?, slot_minutes=? WHERE id=?',
-      r.name, r.description, r.deadline, r.cutoff, r.minutes, round.id);
+    await db.run('UPDATE rounds SET name=?, description=?, booking_deadline=?, cancel_cutoff_hours=?, slot_minutes=?, review_dates=? WHERE id=?',
+      r.name, r.description, r.deadline, r.cutoff, r.minutes, r.dates, round.id);
     req.flash('ok', 'Round updated.');
   }
   res.redirect(`${base(req)}/rounds/${req.params.rid}`);
@@ -307,7 +307,7 @@ router.post('/settings', async (req, res) => {
   const name = (req.body.name || '').trim();
   if (!name) req.flash('error', 'Name is required.');
   else {
-    await db.run('UPDATE courses SET name = ?, term = ?, archived = ? WHERE id = ?', name, (req.body.term || '').trim() || null, req.body.archived ? 1 : 0, req.course.id);
+    await db.run('UPDATE courses SET name = ?, term = ?, archived = ?, selection_instructions = ? WHERE id = ?', name, (req.body.term || '').trim() || null, req.body.archived ? 1 : 0, (req.body.selection_instructions || '').trim() || null, req.course.id);
     req.flash('ok', 'Saved.');
   }
   res.redirect(`${base(req)}/settings`);

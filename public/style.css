@@ -84,3 +84,21 @@ code { background:#eef0f3; padding:0 .3em; border-radius:4px; }
 .pwlogin form { margin-top:.7rem; }
 .joinlink { border:1px solid var(--line); border-radius:8px; padding:.6rem .8rem; margin-bottom:.7rem; display:flex; flex-direction:column; gap:.4rem; }
 .linkbox { flex:1; min-width:0; font:13px ui-monospace, monospace; background:#f8fafc; }
+.cal { display:flex; overflow-x:auto; background:#fff; border:1px solid var(--line); border-radius:10px; padding:.5rem; }
+.cal-times { position:relative; width:3.2rem; flex:none; margin-top:2rem; }
+.cal-times div { position:absolute; right:.4rem; transform:translateY(-.5em); font-size:.75rem; color:#6b7280; }
+.cal-day { flex:1; min-width:140px; border-left:1px solid var(--line); }
+.cal-head { height:2rem; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:.88rem; }
+.cal-body { position:relative; }
+.cal-line { position:absolute; left:0; right:0; border-top:1px solid #eef0f3; }
+.cal-ev { position:absolute; overflow:hidden; border-radius:5px; font-size:.75rem; line-height:1.2; padding:2px 4px; background:color-mix(in srgb, var(--c, #2f5be7) 18%, #fff); border-left:3px solid var(--c, #2f5be7); color:#111827; }
+.cal-ev.booked { background:repeating-linear-gradient(45deg, color-mix(in srgb, var(--c) 22%, #fff) 0 6px, color-mix(in srgb, var(--c) 10%, #fff) 6px 12px); }
+.cal-ev.mine { box-shadow:inset 0 0 0 1px var(--c); }
+.cal-ev.open { padding:0; border:0; background:none; }
+.cal-ev.open button { width:100%; height:100%; padding:2px 4px; font-size:.75rem; font-weight:400; text-align:left; background:#dcfce7; color:#14532d; border:1px solid #86efac; border-radius:5px; overflow:hidden; }
+.cal-ev.open button:hover { background:#bbf7d0; border-color:#16a34a; }
+.legend { display:flex; gap:.8rem; flex-wrap:wrap; font-size:.85rem; margin:.4rem 0; }
+.legend span::before { content:''; display:inline-block; width:.8em; height:.8em; border-radius:3px; background:var(--c); margin-right:.3em; vertical-align:-1px; }
+.datechips { display:flex; gap:.4rem; flex-wrap:wrap; }
+.datechips span { background:#e0e7ff; border-radius:99px; padding:.15rem .6rem; font-size:.85rem; }
+.datechips button { background:none; border:0; color:#6b7280; padding:0 0 0 .3rem; font-size:.85rem; }

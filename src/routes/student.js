@@ -2,13 +2,16 @@ const router = require('express').Router({ mergeParams: true });
 const db = require('../db');
 const notify = require('../notify');
 const { loadCourse, requireCourseRole } = require('../auth');
+const { buildCalendar } = require('../util');
 
 // Mounted at /c/:cid/student
 router.use(loadCourse, requireCourseRole('student'));
 const base = (req) => `/c/${req.course.id}/student`;
 
 const cutoffAt = (b) => b.start_at - b.cancel_cutoff_hours * 3600e3;
-const notSelected = (res) => res.status(403).render('error', { title: 'Not selected', message: "You aren't selected for this code review round, so you can't book a slot. If you think this is a mistake, contact your TA." });
+const notSelected = (req, res) => res.status(403).render('error', { title: 'Not selected',
+  message: "You aren't selected for this code review round, so you can't book a slot. If you think this is a mistake, contact your TA."
+    + (req.course.selection_instructions ? `\n\nHow students are chosen: ${req.course.selection_instructions}` : '') });
 
 router.get('/', async (req, res) => {
   const rounds = await db.all(`
@@ -20,7 +23,12 @@ router.get('/', async (req, res) => {
     LEFT JOIN users ta ON ta.id = s.ta_id
     WHERE rs.student_id = ? AND r.course_id = ? ORDER BY r.booking_deadline DESC`, req.user.id, req.course.id);
   for (const r of rounds) if (r.booking_id) r.cancel_until = cutoffAt(r);
-  res.render('student', { title: `My code reviews · ${req.course.name}`, rounds });
+  // Open rounds this student wasn't chosen for: shown as locked so they know booking isn't open to them.
+  const notChosen = await db.all(`SELECT r.id, r.name, r.booking_deadline FROM rounds r
+    WHERE r.course_id = ? AND r.booking_deadline > ?
+      AND NOT EXISTS (SELECT 1 FROM round_students rs WHERE rs.round_id = r.id AND rs.student_id = ?)
+    ORDER BY r.booking_deadline`, req.course.id, Date.now(), req.user.id);
+  res.render('student', { title: `My code reviews · ${req.course.name}`, rounds, notChosen });
 });
 
 const eligibleRound = (req) => db.get(`SELECT r.* FROM rounds r JOIN round_students rs ON rs.round_id = r.id
@@ -31,7 +39,7 @@ const myBooking = (roundId, studentId) => db.get(`SELECT b.id, s.start_at FROM b
 
 router.get('/rounds/:id', async (req, res) => {
   const round = await eligibleRound(req);
-  if (!round) return notSelected(res);
+  if (!round) return notSelected(req, res);
   const [mine, slots] = await Promise.all([
     myBooking(round.id, req.user.id),
     db.all(`
@@ -39,12 +47,14 @@ router.get('/rounds/:id', async (req, res) => {
       WHERE s.round_id = ? AND s.start_at > ? AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = s.id)
       ORDER BY s.start_at, ta.name`, round.id, Date.now()),
   ]);
-  res.render('student_round', { title: round.name, round, slots, mine, open: Date.now() < round.booking_deadline && !req.course.archived });
+  // Only open slots are passed in: students never see who else booked.
+  const cal = buildCalendar(slots.map((s) => ({ id: s.id, start_at: s.start_at, end_at: s.end_at, ta_name: s.ta_name, location: s.location })));
+  res.render('student_round', { title: round.name, round, slots, cal, mine, open: Date.now() < round.booking_deadline && !req.course.archived });
 });
 
 router.post('/rounds/:id/book', async (req, res) => {
   const round = await eligibleRound(req);
-  if (!round) return notSelected(res);
+  if (!round) return notSelected(req, res);
   const back = `${base(req)}/rounds/${round.id}`;
   if (Date.now() >= round.booking_deadline || req.course.archived) { req.flash('error', 'Booking for this round has closed.'); return res.redirect(back); }
   const slot = await db.get('SELECT * FROM slots WHERE id = ? AND round_id = ?', req.body.slot_id, round.id);

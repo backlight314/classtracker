@@ -6,6 +6,10 @@
     <%- csrfField() %>
     <label>Class name <input name="name" value="<%= course.name %>" required></label>
     <label>Term <input name="term" value="<%= course.term || '' %>" placeholder="Spring 2027"></label>
+    <label>How students are chosen for code reviews
+      <textarea name="selection_instructions" rows="5" placeholder="e.g. Each round, TAs pick about 20% of students at random. You'll get an email if you're selected. Only selected students can book a slot."><%= course.selection_instructions || '' %></textarea>
+      <span class="muted small">Shown to students on their code reviews page, including to students who weren't selected.</span>
+    </label>
     <label class="check"><input type="checkbox" name="archived" <%= course.archived ? 'checked' : '' %>> Archived. Hidden from the class switcher, students can't book, and no reminders are sent. Scores stay viewable.</label>
     <button>Save</button>
   </form>
