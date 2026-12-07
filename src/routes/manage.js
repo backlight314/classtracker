@@ -24,12 +24,26 @@ router.get('/', async (req, res) => {
   res.render('manage_index', { title: req.course.name, rounds, counts, defaultDeadline: toInput(Date.now() + 7 * 24 * 3600e3) });
 });
 
+// Start/end date -> stored list of every day in between (inclusive), max 90 days. Empty = any day.
+function reviewRange(body) {
+  const [start, end] = parseDates(`${body.review_start || ''},${body.review_end || ''}`).length === 2
+    ? [body.review_start, body.review_end].sort() : [body.review_start || body.review_end, body.review_start || body.review_end];
+  if (!start || !parseDates(start).length) return null;
+  const days = [];
+  for (let d = new Date(`${start}T12:00`); days.length < 90; d.setDate(d.getDate() + 1)) {
+    const k = toInput(d.getTime()).slice(0, 10);
+    days.push(k);
+    if (k >= end) break;
+  }
+  return days.join(',');
+}
+
 function readRound(body) {
   const deadline = parseLocal(body.booking_deadline);
   const cutoff = parseInt(body.cancel_cutoff_hours, 10);
   const minutes = parseInt(body.slot_minutes, 10);
   if (!body.name?.trim() || !deadline || !(cutoff >= 0) || !(minutes >= 5 && minutes <= 240)) return null;
-  return { name: body.name.trim(), description: (body.description || '').trim(), deadline, cutoff, minutes, dates: parseDates(body.review_dates).join(',') || null };
+  return { name: body.name.trim(), description: (body.description || '').trim(), deadline, cutoff, minutes, dates: reviewRange(body) };
 }
 
 router.post('/rounds', async (req, res) => {
