@@ -184,8 +184,9 @@ router.post('/join-links', async (req, res) => {
   const { action } = req.body;
   if (action === 'on' || action === 'reset') await db.run(`UPDATE courses SET ${col} = ? WHERE id = ?`, newCode(), req.course.id);
   else if (action === 'off') await db.run(`UPDATE courses SET ${col} = NULL WHERE id = ?`, req.course.id);
+  else if (action === 'cu_only') await db.run('UPDATE courses SET join_cu_only = ? WHERE id = ?', req.body.value === '1' ? 1 : 0, req.course.id);
   else if (action === 'roster_only') await db.run('UPDATE courses SET join_roster_only = ? WHERE id = ?', req.body.value === '1' ? 1 : 0, req.course.id);
-  req.flash('ok', { on: 'Join link created.', reset: 'New link created. The old link no longer works.', off: 'Join link turned off.', roster_only: 'Saved.' }[action] || 'Saved.');
+  req.flash('ok', { on: 'Join link created.', reset: 'New link created. The old link no longer works.', off: 'Join link turned off.', roster_only: 'Saved.', cu_only: 'Saved.' }[action] || 'Saved.');
   res.redirect(`${base(req)}/roster`);
 });
 

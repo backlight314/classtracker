@@ -38,7 +38,7 @@ router.post('/join/:code/signup', async (req, res) => {
     req.flash('error', 'Enter your name, email and a password of at least 8 characters.');
     return res.redirect(back);
   }
-  if (!joinDomainAllowed(email)) {
+  if (course.join_cu_only && !joinDomainAllowed(email)) {
     req.flash('error', `Only Columbia and Barnard students can join. Use your ${JOIN_DOMAIN_TEXT} email.`);
     return res.redirect(back);
   }

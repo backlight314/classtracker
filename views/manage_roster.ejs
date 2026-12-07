@@ -59,11 +59,15 @@
   </div>
   <% } %>
   <form method="post" action="<%= cbase %>/manage/join-links" class="stack">
+    <%- csrfField() %><input type="hidden" name="action" value="cu_only">
+    <label class="check"><input type="checkbox" name="value" value="1" <%= course.join_cu_only ? 'checked' : '' %> onchange="this.form.submit()"> Only Columbia and Barnard emails (@columbia.edu, @barnard.edu) can join through a link</label>
+  </form>
+  <form method="post" action="<%= cbase %>/manage/join-links" class="stack">
     <%- csrfField() %><input type="hidden" name="action" value="roster_only">
     <label class="check"><input type="checkbox" name="value" value="1" <%= course.join_roster_only ? 'checked' : '' %> onchange="this.form.submit()"> Only let in people already on the roster (add them above with "Email each new person" unchecked)</label>
   </form>
   <% if (!course.join_roster_only) { %>
-    <p class="muted small">Only <strong>@columbia.edu</strong> and <strong>@barnard.edu</strong> accounts can join through a link. Keep the TA link private, and click "New link" if a link leaks.</p>
+    <p class="muted small"><%= course.join_cu_only ? 'Only @columbia.edu and @barnard.edu accounts can join through a link.' : 'Anyone with the link can join.' %> Keep the TA link private, and click "New link" if a link leaks.</p>
   <% } %>
   <% if (!googleOn) { %><p class="muted small">⚠️ Google sign-in isn't set up, so students create a password account and their email isn't verified. Set up Google sign-in before posting the link widely.</p><% } %>
 </section>

@@ -140,7 +140,7 @@ const db = {
     await client.executeMultiple(SCHEMA);
     // Migrations for databases created by earlier versions.
     const cols = (await client.execute("SELECT name FROM pragma_table_info('courses')")).rows.map((r) => r[0]);
-    for (const [col, type] of [['join_code', 'TEXT'], ['ta_join_code', 'TEXT'], ['join_roster_only', 'INTEGER NOT NULL DEFAULT 0'], ['selection_instructions', 'TEXT']]) {
+    for (const [col, type] of [['join_code', 'TEXT'], ['ta_join_code', 'TEXT'], ['join_roster_only', 'INTEGER NOT NULL DEFAULT 0'], ['selection_instructions', 'TEXT'], ['join_cu_only', 'INTEGER NOT NULL DEFAULT 0']]) {
       if (!cols.includes(col)) await client.execute(`ALTER TABLE courses ADD COLUMN ${col} ${type}`);
     }
     const rcols = (await client.execute("SELECT name FROM pragma_table_info('rounds')")).rows.map((r) => r[0]);
