@@ -2,7 +2,9 @@ const router = require('express').Router({ mergeParams: true });
 const db = require('../db');
 const notify = require('../notify');
 const { loadCourse, requireCourseRole } = require('../auth');
-const { parseLocal } = require('../util');
+const { parseLocal, parseDates, dayKey, buildCalendar } = require('../util');
+
+const COLORS = ['#2f5be7', '#16a34a', '#db2777', '#ea580c', '#7c3aed', '#0891b2', '#ca8a04', '#dc2626'];
 
 // Mounted at /c/:cid/ta. Instructors can run reviews too.
 router.use(loadCourse, requireCourseRole('ta', 'instructor'));
@@ -16,6 +18,16 @@ router.get('/', async (req, res) => {
       SELECT s.*, b.id AS booking_id, b.status, b.score, b.feedback, u.name AS student_name, u.email AS student_email
       FROM slots s LEFT JOIN bookings b ON b.slot_id = s.id LEFT JOIN users u ON u.id = b.student_id
       WHERE s.ta_id = ? AND s.round_id = ? ORDER BY s.start_at`, req.user.id, r.id);
+    // Shared calendar: every TA's slots in this round, so staff can see who covers which times.
+    const all = await db.all(`
+      SELECT s.id, s.ta_id, s.start_at, s.end_at, s.location, ta.name AS ta_name, b.id AS booking_id, u.name AS student_name
+      FROM slots s JOIN users ta ON ta.id = s.ta_id LEFT JOIN bookings b ON b.slot_id = s.id LEFT JOIN users u ON u.id = b.student_id
+      WHERE s.round_id = ? ORDER BY s.start_at`, r.id);
+    const tas = [...new Map(all.map((s) => [s.ta_id, s.ta_name])).entries()];
+    const color = (id) => COLORS[tas.findIndex(([t]) => t === id) % COLORS.length];
+    r.dates = parseDates(r.review_dates);
+    r.legend = tas.map(([id, name]) => ({ name, color: color(id) }));
+    r.cal = buildCalendar(all.map((s) => ({ ...s, booked: !!s.booking_id, mine: s.ta_id === req.user.id, color: color(s.ta_id) })), r.dates);
   }
   res.render('ta', { title: `My reviews · ${req.course.name}`, rounds, selectedRound: r?.id, current: r || null });
 });
@@ -27,6 +39,8 @@ router.post('/availability', async (req, res) => {
   const from = parseLocal(`${date}T${start}`), to = parseLocal(`${date}T${end}`);
   const back = `${base(req)}?round=${round?.id || ''}`;
   if (!round || !from || !to || to <= from) { req.flash('error', 'Pick a round, a date and an end time after the start time.'); return res.redirect(back); }
+  const dates = parseDates(round.review_dates);
+  if (dates.length && !dates.includes(date)) { req.flash('error', 'Pick one of the review dates your instructor set.'); return res.redirect(back); }
   if (from < Date.now()) { req.flash('error', 'That time is in the past.'); return res.redirect(back); }
 
   const len = round.slot_minutes * 60e3;

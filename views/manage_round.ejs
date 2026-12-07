@@ -87,6 +87,7 @@
     <label>Name <input name="name" value="<%= round.name %>" required></label>
     <label>Instructions <textarea name="description" rows="2"><%= round.description %></textarea></label>
     <label>Booking deadline <input type="datetime-local" name="booking_deadline" value="<%= toInput(round.booking_deadline) %>" required></label>
+    <%- include('partials/review_dates', { value: round.review_dates }) %>
     <div class="row">
       <label>Slot length (min) <input type="number" name="slot_minutes" value="<%= round.slot_minutes %>" min="5" max="240"></label>
       <label>Cancel cutoff (h) <input type="number" name="cancel_cutoff_hours" value="<%= round.cancel_cutoff_hours %>" min="0"></label>

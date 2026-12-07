@@ -6,6 +6,12 @@
 </nav>
 <% const r = current; %>
 <p class="muted">Booking closes <%= fmt(r.booking_deadline) %> · <%= r.slot_minutes %>-min slots</p>
+<section class="card">
+  <h2>Team calendar</h2>
+  <p class="muted small">Everyone's availability for this round. Striped blocks are booked. Hover a block for details.</p>
+  <div class="legend"><% for (const l of r.legend) { %><span style="--c:<%= l.color %>"><%= l.name %></span><% } %></div>
+  <%- include('partials/calendar', { cal: r.cal, mode: 'ta', round: r }) %>
+</section>
 <div class="grid2">
 <section class="card">
   <h2>My slots</h2>
@@ -54,7 +60,11 @@
   <form method="post" action="<%= cbase %>/ta/availability" class="stack">
     <%- csrfField() %>
     <input type="hidden" name="round_id" value="<%= r.id %>">
+    <% if (r.dates.length) { %>
+    <label>Date <select name="date" required><% for (const d of r.dates) { %><option value="<%= d %>"><%= fmtDay(new Date(d + 'T12:00').getTime()) %></option><% } %></select></label>
+    <% } else { %>
     <label>Date <input type="date" name="date" required></label>
+    <% } %>
     <div class="row">
       <label>From <input type="time" name="start" required></label>
       <label>To <input type="time" name="end" required></label>
