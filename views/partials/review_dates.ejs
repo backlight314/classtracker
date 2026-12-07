@@ -1,0 +1,19 @@
+<%# locals: value = 'YYYY-MM-DD,...' %>
+<div class="stack review-dates">
+  <span>Review dates <span class="muted small">(TAs can only add availability on these days. Leave empty to allow any day.)</span></span>
+  <input type="hidden" name="review_dates" value="<%= value || '' %>">
+  <div class="row"><input type="date" class="rd-pick"><button type="button" class="secondary rd-add">Add date</button></div>
+  <div class="datechips"></div>
+</div>
+<script>
+(() => {
+  const box = document.currentScript.previousElementSibling, hid = box.querySelector('[name=review_dates]'), chips = box.querySelector('.datechips');
+  const get = () => hid.value.split(',').filter(Boolean);
+  const render = () => { chips.innerHTML = ''; for (const d of get()) { const s = document.createElement('span');
+    s.textContent = new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.onclick = () => { hid.value = get().filter((y) => y !== d).join(','); render(); };
+    s.append(x); chips.append(s); } };
+  box.querySelector('.rd-add').onclick = () => { const v = box.querySelector('.rd-pick').value; if (v) { hid.value = [...new Set([...get(), v])].sort().join(','); render(); } };
+  render();
+})();
+</script>

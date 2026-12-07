@@ -143,6 +143,8 @@ const db = {
     for (const [col, type] of [['join_code', 'TEXT'], ['ta_join_code', 'TEXT'], ['join_roster_only', 'INTEGER NOT NULL DEFAULT 0'], ['selection_instructions', 'TEXT']]) {
       if (!cols.includes(col)) await client.execute(`ALTER TABLE courses ADD COLUMN ${col} ${type}`);
     }
+    const rcols = (await client.execute("SELECT name FROM pragma_table_info('rounds')")).rows.map((r) => r[0]);
+    if (!rcols.includes('review_dates')) await client.execute('ALTER TABLE rounds ADD COLUMN review_dates TEXT');
     await client.executeMultiple(`
       CREATE UNIQUE INDEX IF NOT EXISTS courses_join_code ON courses(join_code);
       CREATE UNIQUE INDEX IF NOT EXISTS courses_ta_join_code ON courses(ta_join_code);`);

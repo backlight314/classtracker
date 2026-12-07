@@ -19,3 +19,38 @@ function toInput(ms) {
 const baseUrl = () => (process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '');
 
 module.exports = { fmt, fmtDay, fmtTime, parseLocal, toInput, baseUrl };
+
+// ---- Calendar helpers (dates are YYYY-MM-DD in the server's TZ, same as parseLocal) ----
+const dayKey = (ms) => toInput(ms).slice(0, 10);
+const minOfDay = (ms) => { const s = toInput(ms); return +s.slice(11, 13) * 60 + +s.slice(14, 16); };
+const parseDates = (s) => [...new Set(String(s || '').split(/[\s,]+/).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && parseLocal(`${d}T00:00`)))].sort();
+
+// Lay out timed items in a week-style grid: one column per date, overlapping items side by side.
+function buildCalendar(items, dates = []) {
+  const keys = new Set(dates);
+  for (const it of items) keys.add(dayKey(it.start_at));
+  const days = [...keys].sort().map((key) => {
+    const list = items.filter((it) => dayKey(it.start_at) === key)
+      .map((it) => ({ ...it, top: minOfDay(it.start_at), bottom: minOfDay(it.start_at) + (it.end_at - it.start_at) / 60e3 }))
+      .sort((a, b) => a.top - b.top || a.bottom - b.bottom);
+    // Greedy lanes within clusters of overlapping items.
+    let cluster = [], clusterEnd = -1;
+    const close = () => { const n = Math.max(1, ...cluster.map((x) => x.lane + 1)); cluster.forEach((x) => { x.lanes = n; }); cluster = []; };
+    for (const it of list) {
+      if (it.top >= clusterEnd) { close(); clusterEnd = -1; }
+      const used = new Set(cluster.filter((x) => x.bottom > it.top).map((x) => x.lane));
+      let lane = 0; while (used.has(lane)) lane++;
+      it.lane = lane; cluster.push(it); clusterEnd = Math.max(clusterEnd, it.bottom);
+    }
+    close();
+    return { key, label: new Date(`${key}T12:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), items: list };
+  });
+  const all = days.flatMap((d) => d.items);
+  const startHour = all.length ? Math.min(9, Math.floor(Math.min(...all.map((x) => x.top)) / 60)) : 9;
+  const endHour = all.length ? Math.max(17, Math.ceil(Math.max(...all.map((x) => x.bottom)) / 60)) : 17;
+  return { days, startHour, endHour };
+}
+
+module.exports.dayKey = dayKey;
+module.exports.parseDates = parseDates;
+module.exports.buildCalendar = buildCalendar;

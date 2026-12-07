@@ -2,6 +2,7 @@ const router = require('express').Router({ mergeParams: true });
 const db = require('../db');
 const notify = require('../notify');
 const { loadCourse, requireCourseRole } = require('../auth');
+const { buildCalendar } = require('../util');
 
 // Mounted at /c/:cid/student
 router.use(loadCourse, requireCourseRole('student'));
@@ -46,7 +47,9 @@ router.get('/rounds/:id', async (req, res) => {
       WHERE s.round_id = ? AND s.start_at > ? AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = s.id)
       ORDER BY s.start_at, ta.name`, round.id, Date.now()),
   ]);
-  res.render('student_round', { title: round.name, round, slots, mine, open: Date.now() < round.booking_deadline && !req.course.archived });
+  // Only open slots are passed in: students never see who else booked.
+  const cal = buildCalendar(slots.map((s) => ({ id: s.id, start_at: s.start_at, end_at: s.end_at, ta_name: s.ta_name, location: s.location })));
+  res.render('student_round', { title: round.name, round, slots, cal, mine, open: Date.now() < round.booking_deadline && !req.course.archived });
 });
 
 router.post('/rounds/:id/book', async (req, res) => {

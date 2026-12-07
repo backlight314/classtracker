@@ -10,12 +10,9 @@
   <% if (!slots.length) { %>
     <div class="card"><p>No open slots right now. TAs are still adding availability, so check back soon.</p></div>
   <% } %>
-  <% let day = null; for (const s of slots) { const d = fmtDay(s.start_at); if (d !== day) { if (day) { %></div><% } day = d; %><h3><%= d %></h3><div class="slotgrid"><% } %>
-    <form method="post" action="<%= cbase %>/student/rounds/<%= round.id %>/book" class="slotpick" onsubmit="return confirm('<%= mine ? 'Move your booking to' : 'Book' %> <%= fmtTime(s.start_at) %> with <%= s.ta_name %>?')">
-      <%- csrfField() %>
-      <input type="hidden" name="slot_id" value="<%= s.id %>">
-      <button><strong><%= fmtTime(s.start_at) %></strong><span><%= s.ta_name %></span><% if (s.location) { %><span class="small"><%= s.location %></span><% } %></button>
-    </form>
-  <% } if (day) { %></div><% } %>
+  <% if (slots.length) { %>
+  <p class="muted small">Green blocks are open times with a TA. Click one to book it.</p>
+  <%- include('partials/calendar', { cal, mode: 'student', round }) %>
+  <% } %>
 <% } %>
 <%- include('partials/footer') %>

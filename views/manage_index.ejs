@@ -28,6 +28,7 @@
     <label>Name <input name="name" placeholder="Code Review 3 – Linked lists" required></label>
     <label>Instructions for students <textarea name="description" rows="2" placeholder="Bring your laptop with the repo open…"></textarea></label>
     <label>Booking deadline <input type="datetime-local" name="booking_deadline" value="<%= defaultDeadline %>" required></label>
+    <%- include('partials/review_dates', { value: '' }) %>
     <div class="row">
       <label>Slot length (min) <input type="number" name="slot_minutes" value="20" min="5" max="240" required></label>
       <label>Cancel cutoff (hours before) <input type="number" name="cancel_cutoff_hours" value="24" min="0" required></label>
