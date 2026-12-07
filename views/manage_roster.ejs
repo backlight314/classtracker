@@ -37,10 +37,9 @@
     <label class="check"><input type="checkbox" name="send_invites" <%= googleOn ? '' : 'checked' %>> Email each new person <%= googleOn ? '(they sign in with Google)' : '(with a set-password link)' %></label>
     <button>Add to <%= course.name %></button>
   </form>
-</section>
 
-<section class="card">
-  <h2>Invite people via link</h2>
+  <hr>
+  <h3>Or invite with a link</h3>
   <p class="muted small">Post a link in Google Classroom, Ed or CourseWorks. Anyone who opens it and signs in is added to this class. No emails are sent.</p>
   <% for (const [which, label, link] of [['student', 'Student link', studentLink], ['ta', 'TA link', taLink]]) { %>
   <div class="joinlink">
@@ -55,19 +54,20 @@
         <form method="post" action="<%= cbase %>/manage/join-links" class="inline"><%- csrfField() %><input type="hidden" name="which" value="<%= which %>"><input type="hidden" name="action" value="off"><button class="link danger">Turn off</button></form>
       </div>
     <% } else { %>
-      <form method="post" action="<%= cbase %>/manage/join-links"><%- csrfField() %><input type="hidden" name="which" value="<%= which %>"><input type="hidden" name="action" value="on"><button class="secondary">Create <%= label.toLowerCase() %></button></form>
+      <form method="post" action="<%= cbase %>/manage/join-links"><%- csrfField() %><input type="hidden" name="which" value="<%= which %>"><input type="hidden" name="action" value="on"><button class="secondary">Create invite link<%= which === 'ta' ? ' for TAs' : '' %></button></form>
     <% } %>
   </div>
   <% } %>
   <form method="post" action="<%= cbase %>/manage/join-links" class="stack">
     <%- csrfField() %><input type="hidden" name="action" value="roster_only">
-    <label class="check"><input type="checkbox" name="value" value="1" <%= course.join_roster_only ? 'checked' : '' %> onchange="this.form.submit()"> Only let in people already on the roster (upload the roster below with emails unchecked)</label>
+    <label class="check"><input type="checkbox" name="value" value="1" <%= course.join_roster_only ? 'checked' : '' %> onchange="this.form.submit()"> Only let in people already on the roster (add them above with "Email each new person" unchecked)</label>
   </form>
   <% if (!course.join_roster_only) { %>
     <p class="muted small">Only <strong>@columbia.edu</strong> and <strong>@barnard.edu</strong> accounts can join through a link. Keep the TA link private, and click "New link" if a link leaks.</p>
   <% } %>
   <% if (!googleOn) { %><p class="muted small">⚠️ Google sign-in isn't set up, so students create a password account and their email isn't verified. Set up Google sign-in before posting the link widely.</p><% } %>
 </section>
+
 </div>
 </div>
 <%- include('partials/footer') %>
