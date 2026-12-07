@@ -307,7 +307,7 @@ router.post('/settings', async (req, res) => {
   const name = (req.body.name || '').trim();
   if (!name) req.flash('error', 'Name is required.');
   else {
-    await db.run('UPDATE courses SET name = ?, term = ?, archived = ? WHERE id = ?', name, (req.body.term || '').trim() || null, req.body.archived ? 1 : 0, req.course.id);
+    await db.run('UPDATE courses SET name = ?, term = ?, archived = ?, selection_instructions = ? WHERE id = ?', name, (req.body.term || '').trim() || null, req.body.archived ? 1 : 0, (req.body.selection_instructions || '').trim() || null, req.course.id);
     req.flash('ok', 'Saved.');
   }
   res.redirect(`${base(req)}/settings`);

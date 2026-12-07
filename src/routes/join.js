@@ -2,7 +2,7 @@ const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const google = require('../google');
-const { findByJoinCode, joinCourse } = require('../join');
+const { findByJoinCode, joinCourse, joinDomainAllowed, JOIN_DOMAIN_TEXT } = require('../join');
 const { sendReset } = require('../auth');
 
 const roleHome = { instructor: 'manage', ta: 'ta', student: 'student' };
@@ -36,6 +36,10 @@ router.post('/join/:code/signup', async (req, res) => {
   const pw = req.body.password || '';
   if (!name || !/^\S+@\S+\.\S+$/.test(email) || pw.length < 8) {
     req.flash('error', 'Enter your name, email and a password of at least 8 characters.');
+    return res.redirect(back);
+  }
+  if (!joinDomainAllowed(email)) {
+    req.flash('error', `Only Columbia and Barnard students can join. Use your ${JOIN_DOMAIN_TEXT} email.`);
     return res.redirect(back);
   }
   if (!google.domainAllowed(email)) {
